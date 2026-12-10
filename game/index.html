@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Valuation: o jogo da rodada — Quick Solutions AI</title>
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+
+  <header class="topbar">
+    <img src="assets/icon.svg" alt="Quick Solutions AI" class="logo">
+    <div class="brand">
+      <strong>Valuation: o jogo da rodada</strong>
+      <span>by Quick Solutions AI</span>
+    </div>
+    <div class="account" id="accountBadge" hidden>
+      <span id="accountLabel"></span>
+      <button id="btnSair" class="linklike" type="button">sair</button>
+    </div>
+  </header>
+
+  <!-- ============ LOGIN ============ -->
+  <section id="screen-login" class="screen">
+    <div class="hero">
+      <h1>Você é a fundadora da <span class="accent">Vetta</span>.</h1>
+      <p class="lead">SaaS de gestão para clínicas. ARR<button type="button" class="gq" data-g="arr" aria-label="O que é ARR?">?</button> de R$ 1,2 mi, crescendo 8% ao mês. Caixa para <strong>6 meses</strong>. Um investidor quer entrar com <strong>R$ 1,5 mi</strong> — e abriu a negociação em <strong>R$ 4 mi</strong> pré-money<button type="button" class="gq" data-g="premoney" aria-label="O que é pré-money?">?</button>.</p>
+      <p class="lead">Sua missão: fechar a rodada num valuation justo, sem entregar equity demais nem deixar o investidor ir embora.</p>
+    </div>
+
+    <div class="card">
+      <h2>Entrar</h2>
+      <p class="muted">Escolha como abrir sua conta. O rosto é o mesmo padrão do Enxame: só o embedding é guardado, nunca a foto.</p>
+      <div class="row">
+        <button id="btnFace" class="btn primary" type="button">Entrar com o rosto</button>
+        <button id="btnEmail" class="btn" type="button">Entrar com e-mail</button>
+      </div>
+      <p id="faceStatus" class="msg ok" hidden></p>
+      <div id="faceBox" hidden>
+        <div id="faceFlow"></div>
+      </div>
+      <div id="emailBox" hidden>
+        <label>E-mail <input id="emailInput" type="email" placeholder="voce@empresa.com" autocomplete="email"></label>
+        <button id="btnEmailGo" class="btn primary" type="button">Criar / abrir conta</button>
+        <p class="muted small">Demonstração: a conta é criada neste navegador. Em produção, a conta vive no dbEngenho (schema <code>game_valuation</code>).</p>
+      </div>
+      <p id="loginMsg" class="msg" role="status"></p>
+    </div>
+
+    <div class="card soft">
+      <h3>Como funciona</h3>
+      <ul>
+        <li><strong>Jogo gratuito e ilimitado</strong> — jogue quantas vezes quiser, sem pagar nada.</li>
+        <li>Comece pela <strong>aula visual</strong>: em 4 passos, como valuation e negociação funcionam — antes de sentar à mesa.</li>
+        <li>O <strong>relatório completo</strong> é grátis e vem com a análise decisão por decisão.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ MENU ============ -->
+  <section id="screen-menu" class="screen" hidden>
+    <div class="hero">
+      <h1>Olá, <span id="menuName">fundadora</span>.</h1>
+      <p class="lead">A Vetta tem 6 meses de caixa. O investidor espera sua resposta.</p>
+    </div>
+    <div class="card">
+      <div class="credits-line"><span>Seus passes</span><strong id="creditsLine">—</strong></div>
+      <div class="credits-line"><span>Partidas jogadas</span><strong id="playsLine">0</strong></div>
+      <div class="credits-line"><span>Melhor valuation fechado</span><strong id="bestLine">—</strong></div>
+      <p class="muted small" style="margin:12px 0 0">Meus selos</p>
+      <div class="selos-row" id="selosRow"></div>
+      <div class="row">
+        <button id="btnPlay" class="btn primary big" type="button">Jogar a rodada</button>
+        <button id="btnStore" class="btn" type="button">Comprar passes</button>
+      </div>
+      <p id="menuMsg" class="msg" role="status"></p>
+    </div>
+    <div class="card">
+      <h3>O que é isso?</h3>
+      <p>Você é a fundadora da <strong>Vetta</strong> — um SaaS para clínicas — negociando uma rodada <strong>seed de R$ 1,5 mi</strong> com um investidor que abriu em <strong>R$ 4 mi pré-money</strong>.</p>
+      <div class="val-gauge"><div class="val-fair"></div><div class="val-marker aula-marker" id="menuMarker" style="left: calc(0% - 2px)"></div></div>
+      <div class="val-scale"><span>âncora: R$ 4 mi</span><span class="val-fair-label">faixa justa: R$ 6–7,5 mi</span><span>R$ 8 mi</span></div>
+      <p>Para que serve: <strong>aprender valuation na prática, em ~5 minutos</strong> — defendendo o preço com método (DCF, múltiplos, Berkus), não com achismo, para sair daqui sabendo negociar a sua própria rodada.</p>
+    </div>
+    <div class="card soft">
+      <h3>O que você vai aprender jogando</h3>
+      <ul>
+        <li><strong>DCF</strong><button type="button" class="gq" data-g="dcf" aria-label="O que é DCF?">?</button> — o valor sai das projeções; mude o WACC e o crescimento terminal e veja o valuation balançar.</li>
+        <li><strong>Múltiplos</strong><button type="button" class="gq" data-g="multiplo" aria-label="O que é múltiplo EV/Receita?">?</button> — EV/Receita só vale se os comparáveis forem comparáveis.</li>
+        <li><strong>Berkus</strong><button type="button" class="gq" data-g="berkus" aria-label="O que é o método Berkus?">?</button> — para pré-receita: 5 fatores, cada um com teto. Não vale somar sem teto.</li>
+        <li><strong>Ancoragem</strong><button type="button" class="gq" data-g="ancoragem" aria-label="O que é ancoragem?">?</button> — o primeiro número da mesa puxa a negociação. Quem ancora, manda.</li>
+        <li><strong>Diluição</strong><button type="button" class="gq" data-g="diluicao" aria-label="O que é diluição?">?</button> e <strong>runway</strong><button type="button" class="gq" data-g="runway" aria-label="O que é runway?">?</button> — valuation alto demais sem justificativa espanta; baixo demais entrega a empresa.</li>
+      </ul>
+    </div>
+    <button id="btnHistory" class="linklike" type="button">Ver minhas partidas</button>
+    <button id="btnVincular" class="linklike" type="button" hidden>Vincular meu rosto aqui (1 foto)</button>
+    <button id="btnGloss" class="linklike" type="button">Glossário — o que significa cada sigla</button>
+    <div id="historyList" class="card soft" hidden></div>
+  </section>
+
+  <!-- ============ GLOSSÁRIO ============ -->
+  <section id="screen-gloss" class="screen" hidden>
+    <h1>Glossário — as siglas do jogo</h1>
+    <p class="lead">Tudo explicado em português simples, com os números da Vetta. Toque num termo para abrir a explicação.</p>
+    <div id="glossList"></div>
+    <button id="btnGlossBack" class="btn" type="button">Voltar ao menu</button>
+  </section>
+
+  <!-- ============ LOJA ============ -->
+  <section id="screen-store" class="screen" hidden>
+    <h1>Passes e preços</h1>
+    <p class="lead">5 partidas grátis por conta, créditos grátis valem 14 dias. Depois, pacotes de 5 por R$ 5 ou 10 por R$ 10.</p>
+    <div id="storeList" class="store"></div>
+    <p class="muted small">Demonstração: o botão “Simular compra” registra a compra no extrato local — nenhum pagamento real é processado aqui. Em produção, a cobrança é via Asaas (PIX/cartão), como no Enxame.</p>
+    <div class="card">
+      <h3>Extrato</h3>
+      <div id="ledgerList" class="ledger"></div>
+    </div>
+    <button id="btnStoreBack" class="btn" type="button">Voltar</button>
+  </section>
+
+  <!-- ============ INTRO ============ -->
+  <section id="screen-intro" class="screen" hidden>
+    <h1>A mesa de negociação</h1>
+    <div class="card">
+      <h2>Como funciona — em 4 passos</h2>
+      <ol class="aula">
+        <li class="reveal">
+          <b>1 · O investidor ancora</b>
+          <p>Ele abre a negociação com um preço — e esse número puxa o acordo para o lado dele.</p>
+          <div class="val-gauge"><div class="val-fair"></div><div class="val-marker" style="left: calc(0% - 2px)"></div></div>
+          <div class="val-scale"><span>âncora: R$ 4 mi</span><span class="val-fair-label">faixa justa: R$ 6–7,5 mi</span><span>R$ 8 mi</span></div>
+        </li>
+        <li class="reveal">
+          <b>2 · Você defende com método</b>
+          <p>Cada método mede uma coisa. Juntos, eles triangulam o valor — e o investidor não discute achismo.</p>
+          <div class="aula-metodos">
+            <span><strong>DCF</strong><button type="button" class="gq" data-g="dcf" aria-label="O que é DCF?">?</button><small>o presente dos lucros futuros</small></span>
+            <span><strong>Múltiplos</strong><button type="button" class="gq" data-g="multiplo" aria-label="O que é múltiplo EV/Receita?">?</button><small>o preço dos parecidos</small></span>
+            <span><strong>Berkus</strong><button type="button" class="gq" data-g="berkus" aria-label="O que é o método Berkus?">?</button><small>o valor do pré-receita</small></span>
+          </div>
+        </li>
+        <li class="reveal">
+          <b>3 · O valuation se move</b>
+          <p>Com método, o número sai da âncora e chega na faixa justa.</p>
+          <div class="val-gauge"><div class="val-fair"></div><div class="val-marker aula-marker" id="aulaMarker" style="left: calc(0% - 2px)"></div></div>
+          <div class="val-scale"><span>R$ 4 mi</span><span class="val-fair-label">R$ 7 mi defendido</span><span>R$ 8 mi</span></div>
+        </li>
+        <li class="reveal">
+          <b>4 · Diluição + runway decidem</b>
+          <p>O acordo só é bom se você entregar pouco da empresa e ganhar fôlego: diluição até 20%, runway acima de 18 meses.</p>
+          <div id="aulaCap"></div>
+          <div id="aulaRunway"></div>
+        </li>
+      </ol>
+    </div>
+    <div class="card">
+      <h2>Vetta — os números</h2>
+      <dl class="facts">
+        <div class="reveal"><dt>ARR<button type="button" class="gq" data-g="arr" aria-label="O que é ARR?">?</button></dt><dd>R$ 1,2 mi (MRR<button type="button" class="gq" data-g="mrr" aria-label="O que é MRR?">?</button> R$ 100 mil)</dd></div>
+        <div class="reveal"><dt>Crescimento</dt><dd>8% ao mês</dd></div>
+        <div class="reveal"><dt>Margem bruta<button type="button" class="gq" data-g="margem" aria-label="O que é margem bruta?">?</button></dt><dd>75%</dd></div>
+        <div class="reveal"><dt>Burn<button type="button" class="gq" data-g="burn" aria-label="O que é burn?">?</button></dt><dd>R$ 90 mil/mês</dd></div>
+        <div class="reveal"><dt>Caixa</dt><dd>R$ 540 mil — 6 meses de runway<button type="button" class="gq" data-g="runway" aria-label="O que é runway?">?</button></dd></div>
+        <div class="reveal"><dt>Cap table<button type="button" class="gq" data-g="captable" aria-label="O que é cap table?">?</button></dt><dd>Fundadoras 85% · Anjo<button type="button" class="gq" data-g="anjo" aria-label="O que é investidor-anjo?">?</button> 15%</dd></div>
+        <div class="reveal"><dt>Rodada</dt><dd>Seed<button type="button" class="gq" data-g="seed" aria-label="O que é rodada seed?">?</button> de R$ 1,5 mi</dd></div>
+      </dl>
+      <p class="reveal"><strong>O investidor abriu em R$ 4 mi pré-money.</strong><button type="button" class="gq" data-g="premoney" aria-label="O que é pré-money?">?</button> Aceitar de cara entrega <strong>27,3%</strong><button type="button" class="gq" data-g="diluicao" aria-label="O que é diluição?">?</button> da empresa por R$ 1,5 mi. Sua defesa precisa de método — não de achismo.</p>
+      <p class="muted reveal">Projeções do DCF<button type="button" class="gq" data-g="dcf" aria-label="O que é DCF?">?</button> (receita): A1 R$ 1,9 mi · A2 R$ 3,0 mi · A3 R$ 4,6 mi · A4 R$ 6,5 mi · A5 R$ 8,5 mi. EBITDA<button type="button" class="gq" data-g="ebitda" aria-label="O que é EBITDA?">?</button>: −10% · 5% · 15% · 22% · 28%. O módulo novo de agendamento com IA é pré-receita e <strong>não está</strong> nessas projeções — é o que o Berkus<button type="button" class="gq" data-g="berkus" aria-label="O que é o método Berkus?">?</button> vai valorar.</p>
+      <h3 class="reveal">O relógio do caixa</h3>
+      <div id="runwayChart" class="chart reveal"></div>
+    </div>
+    <button id="btnStartRound" class="btn primary big" type="button">Sentar à mesa — Rodada 1 de 5</button>
+  </section>
+
+  <!-- ============ JOGO ============ -->
+  <section id="screen-game" class="screen" hidden>
+    <div class="cena" id="cena" data-humor="neutro">
+      <div class="fala" id="falaInvestidor">R$ 4 mi pré-money. Fecha?</div>
+      <svg viewBox="0 0 560 210" role="img" aria-label="A mesa de negociação: você, fundadora da Vetta, de frente com o investidor">
+        <rect x="14" y="152" width="532" height="48" rx="12" fill="#16324F" stroke="#22405F"/>
+        <rect x="14" y="152" width="532" height="8" rx="4" fill="#1E3A5C"/>
+        <g transform="rotate(-4 250 168)"><rect x="228" y="158" width="44" height="26" rx="3" fill="#EAF1F8"/><line x1="234" y1="166" x2="266" y2="166" stroke="#6B7C93" stroke-width="2"/><line x1="234" y1="172" x2="262" y2="172" stroke="#6B7C93" stroke-width="2"/></g>
+        <g transform="rotate(3 310 168)"><rect x="288" y="158" width="44" height="26" rx="3" fill="#EAF1F8"/><line x1="294" y1="166" x2="326" y2="166" stroke="#6B7C93" stroke-width="2"/><line x1="294" y1="172" x2="322" y2="172" stroke="#6B7C93" stroke-width="2"/></g>
+        <g id="fundadora" transform="translate(48,18)">
+          <path d="M18 118 Q18 76 62 76 Q106 76 106 118 L106 134 L18 134 Z" fill="#1E63E9"/>
+          <path d="M50 78 L62 92 L74 78 L62 74 Z" fill="#fff"/>
+          <rect x="54" y="60" width="16" height="18" rx="6" fill="#F2C9A4"/>
+          <circle cx="62" cy="48" r="34" fill="#2E2A26"/>
+          <circle cx="62" cy="44" r="30" fill="#F2C9A4"/>
+          <path d="M34 40 Q40 14 62 14 Q84 14 90 40 Q84 26 62 26 Q40 26 34 40 Z" fill="#2E2A26"/>
+          <circle cx="51" cy="44" r="3" fill="#1B2A3A"/>
+          <circle cx="73" cy="44" r="3" fill="#1B2A3A"/>
+          <path d="M53 56 Q62 63 71 56" stroke="#1B2A3A" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <circle cx="44" cy="54" r="4" fill="#F2A0A0" opacity=".55"/>
+          <circle cx="80" cy="54" r="4" fill="#F2A0A0" opacity=".55"/>
+        </g>
+        <g id="investidor" transform="translate(392,18)">
+          <path d="M18 118 Q18 76 62 76 Q106 76 106 118 L106 134 L18 134 Z" fill="#33475E"/>
+          <path d="M50 78 L62 96 L74 78 L62 74 Z" fill="#fff"/>
+          <path d="M58 92 L66 92 L64 118 L60 118 Z" fill="#E5484D"/>
+          <rect x="54" y="60" width="16" height="18" rx="6" fill="#E8B98A"/>
+          <circle cx="62" cy="46" r="33" fill="#8A94A6"/>
+          <circle cx="62" cy="44" r="30" fill="#E8B98A"/>
+          <path d="M36 38 Q42 16 62 16 Q82 16 88 38 Q82 24 62 24 Q42 24 36 38 Z" fill="#8A94A6"/>
+          <g stroke="#1B2A3A" stroke-width="2" fill="rgba(255,255,255,.08)">
+            <circle cx="50" cy="44" r="9"/><circle cx="76" cy="44" r="9"/>
+            <path d="M59 44 L67 44 M41 42 L33 38 M85 42 L93 38" fill="none"/>
+          </g>
+          <circle cx="50" cy="44" r="2.5" fill="#1B2A3A"/>
+          <circle cx="76" cy="44" r="2.5" fill="#1B2A3A"/>
+          <line class="sobr-e" x1="42" y1="30" x2="58" y2="28" stroke="#5A5148" stroke-width="3" stroke-linecap="round"/>
+          <line class="sobr-d" x1="66" y1="28" x2="84" y2="30" stroke="#5A5148" stroke-width="3" stroke-linecap="round"/>
+          <path class="boca-neutra" d="M55 60 L71 60" stroke="#1B2A3A" stroke-width="2.5" stroke-linecap="round"/>
+          <path class="boca-sorriso" d="M54 58 Q63 66 72 58" stroke="#1B2A3A" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <path class="boca-brava" d="M54 64 Q63 56 72 64" stroke="#1B2A3A" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <circle class="boca-surpresa" cx="63" cy="60" r="4" fill="#1B2A3A"/>
+        </g>
+      </svg>
+      <div class="cena-nomes"><span><b>Você</b> · fundadora da Vetta</span><span><b>Investidor</b> · quer entrar com R$ 1,5 mi</span></div>
+      <div class="cartas-metodo">
+        <span class="carta" data-metodo="dcf"><b>DCF</b><small>o presente dos lucros</small></span>
+        <span class="carta" data-metodo="multiplo"><b>Múltiplos</b><small>o preço dos parecidos</small></span>
+        <span class="carta" data-metodo="berkus"><b>Berkus</b><small>o valor do pré-receita</small></span>
+      </div>
+    </div>
+    <ol class="mapa-fases" id="mapaFases">
+      <li data-fase="1"><i>1</i><span>Âncora</span></li>
+      <li data-fase="2"><i>2</i><span>DCF</span></li>
+      <li data-fase="3"><i>3</i><span>Múltiplos</span></li>
+      <li data-fase="4"><i>4</i><span>Berkus</span></li>
+      <li data-fase="5"><i>5</i><span>Term sheet</span></li>
+    </ol>
+    <div class="xp"><div class="xp-top"><span>Pontos de defesa</span><strong id="xpLabel">0 / 600 pts</strong></div><div class="xp-bar"><i id="xpFill"></i></div></div>
+    <div class="hud">
+      <div><span>Rodada</span><strong id="hudRound">1/5</strong></div>
+      <div><span>Valuation defendido</span><strong id="hudVal">—</strong></div>
+      <div><span>Credibilidade</span><strong id="hudCred">●●●</strong></div>
+      <div><span>Runway</span><strong id="hudRunway">6 meses</strong></div>
+    </div>
+    <div id="roundBox"></div>
+    <div class="val-gauge" id="valGauge" aria-label="Medidor do valuation defendido">
+      <div class="val-fair"></div>
+      <div class="val-marker" id="valMarker" hidden></div>
+    </div>
+    <div class="val-scale"><span>R$ 4 mi</span><span class="val-fair-label">faixa justa: R$ 6–7,5 mi</span><span>R$ 8 mi</span></div>
+    <div id="gameLog" class="log"></div>
+  </section>
+
+  <!-- ============ RELATÓRIO ============ -->
+  <section id="screen-report" class="screen" hidden>
+    <h1 id="reportTitle">Veredito</h1>
+    <div id="celebracao" class="celebracao" hidden></div>
+    <div id="reportFree" class="card"></div>
+    <div id="reportLocked" class="card locked" hidden>
+      <h2>Relatório completo + PDF</h2>
+      <p>O relatório completo traz a análise decisão por decisão, a tabela de sensibilidade do DCF e o mapa das objeções do investidor.</p>
+      <div class="row">
+        <button id="btnUnlockReport" class="btn primary" type="button">Desbloquear com o pacote de 5 — R$ 5</button>
+      </div>
+      <p class="muted small">Demonstração: desbloqueia na hora e registra no extrato local.</p>
+    </div>
+    <div id="reportFull" class="card" hidden></div>
+    <div class="row">
+      <button id="btnAgain" class="btn primary" type="button">Jogar de novo (mudar uma variável)</button>
+      <button id="btnReportMenu" class="btn" type="button">Voltar ao menu</button>
+    </div>
+  </section>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <footer class="foot">
+    <p>Valuation: o jogo da rodada · by <strong>Quick Solutions AI</strong> · quicksolutions-ai.com</p>
+    <p class="muted small">Jogo educativo inspirado no Game-Anything (HKUDS, MIT). Os números da Vetta são fictícios. Não é recomendação de investimento.</p>
+  </footer>
+
+  <div id="glossBackdrop" class="gloss-backdrop" hidden></div>
+  <div id="glossSheet" class="gloss-sheet" role="dialog" aria-modal="true" aria-labelledby="glossTitle" hidden>
+    <h3 id="glossTitle"></h3>
+    <p id="glossDef"></p>
+    <p id="glossEx" class="gloss-ex"></p>
+    <button id="glossClose" class="btn primary" type="button">Entendi</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js" defer></script>
+<script src="app.js" defer></script>
+</body>
+</html>

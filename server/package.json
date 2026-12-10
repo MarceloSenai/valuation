@@ -1,0 +1,1 @@
+{"dependencies":{"dotenv":"^16.4.0","express":"^5.0.0","pg":"^8.13.0"},"name":"valuation-game-server","private":true,"scripts":{"start":"node server.js"},"type":"module","version":"0.1.0"}
