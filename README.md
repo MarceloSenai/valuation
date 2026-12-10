@@ -60,4 +60,4 @@ server/         Node (db.js, creditos.js, rosto.js, server.js): roteador do rost
 ## Deploy
 
 - **Vercel:** projeto estático a partir de `game/` (ou `vercel --prod` com o repo conectado). A conexão Vercel ainda precisa ser autorizada no navegador (ver relatório de entrega).
-- **GitHub:** repositório privado `MarceloSenai/valuation-game`.
+- **GitHub:** repositório público `MarceloSenai/valuation`.
