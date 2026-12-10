@@ -24,6 +24,41 @@ function show(id) { $$(".screen").forEach((s) => (s.hidden = true)); $(id).hidde
 function msg(el, text, kind = "") { const e = $(el); e.textContent = text; e.className = "msg " + kind; }
 function logGame(text) { const d = document.createElement("p"); d.textContent = text; $("#gameLog").prepend(d); }
 
+/* ---------------- medição (Vercel Web Analytics) ----------------
+   Acessos, visitantes, origem e aparelho vêm sozinhos do script da Vercel (pageview).
+   Os eventos do jogo passam todos por medir(): no plano Pro a Vercel guarda no máximo
+   2 propriedades por evento, só string/número/booleano, até 255 caracteres. Nunca vai
+   e-mail, id de conta nem nada do rosto. Partidas do admin não contam; para testar sem
+   sujar os números, abra o site com ?medir=0 uma vez (fica lembrado neste navegador).
+   O script só carrega no site publicado: em localhost a rota /_vercel/insights não existe.
+   Etapa 2 (banco + painel no jogo): acrescentar um segundo destino aqui dentro. */
+window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+const EVENTOS = []; // cópia local dos eventos (inspeção e testes)
+const NAO_MEDIR = "qv_nao_medir";
+try {
+  const q = new URLSearchParams(location.search).get("medir");
+  if (q === "0") localStorage.setItem(NAO_MEDIR, "1");
+  if (q === "1") localStorage.removeItem(NAO_MEDIR);
+} catch {}
+const NO_AR = location.protocol === "https:" && !/^(localhost|127\.|\[::1\]$)/.test(location.hostname);
+if (NO_AR) {
+  const s = document.createElement("script");
+  s.defer = true; s.src = "/_vercel/insights/script.js";
+  document.head.append(s);
+}
+function medir(nome, dados) {
+  try {
+    if (localStorage.getItem(NAO_MEDIR) === "1" || ehAdmin(conta)) return;
+  } catch {}
+  const data = {};
+  for (const [k, v] of Object.entries(dados || {}).slice(0, 2)) {
+    data[k] = typeof v === "string" ? v.slice(0, 255) : (typeof v === "number" || typeof v === "boolean" || v === null) ? v : String(v).slice(0, 255);
+  }
+  EVENTOS.push({ nome, data });
+  window.va("event", Object.keys(data).length ? { name: nome, data } : { name: nome });
+}
+const inicioPartida = { em: 0 };
+
 /* ---------------- conta e créditos (padrão Enxame, modo demonstração) ---------------- */
 const LS_KEY = "qv_conta_v1";
 const GRATIS_DIAS = 14;
@@ -666,6 +701,7 @@ function glossBtn(chave) {
 function abrirGloss(chave) {
   const g = GLOSSARIO[chave];
   if (!g) return;
+  medir("glossario", { termo: chave });
   $("#glossTitle").textContent = g.nome;
   $("#glossDef").textContent = g.def;
   $("#glossEx").innerHTML = `<b>Na Vetta:</b> ${g.ex}`;
@@ -1052,6 +1088,7 @@ function round1() {
     <p class="proximo">Próximo passo: defender o valor com o DCF — Rodada 2.</p>
     </div>`;
   $$("#roundBox [data-a]").forEach((b) => (b.onclick = () => {
+    medir("rodada_1", { escolha: b.dataset.a });
     completarFase(1);
     if (b.dataset.a === "aceitar") { G.aceitouAncora = true; setHumor("feliz"); fala("Fechado! Ótimo negócio… para mim."); logGame("Você aceitou a âncora de R$ 4 mi."); round5(true); }
     if (b.dataset.a === "contrapor") { pontuar(100, "Reancorou com método"); darSelo("ancora"); setHumor("pressiona"); fala("R$ 7 mi? Me mostra a conta."); logGame("Você ancorou de volta em R$ 7 mi — com método. O investidor pede os números."); round2(); }
@@ -1101,6 +1138,7 @@ function round2() {
   graficoDCF();
   $("#dcfGo").onclick = () => {
     const r = calc(); G.dcf = r;
+    medir("rodada_2", { wacc: Math.round(r.w * 100), g: Math.round(r.g * 100) });
     completarFase(2);
     if (r.w === 0.18 && r.g === 0.05) { setHumor("irritado"); fala("Suas projeções não sustentam isso."); perderCred(1, "DCF agressivo (WACC 18% + g 5%): “suas projeções não sustentam isso”"); logGame(`DCF agressivo: equity ${fmtMi(r.equity)} — o investidor não engoliu.`); }
     else if (r.w === 0.35 && r.g === 0) { pontuar(50, "DCF conservador"); setHumor("recua"); fala("Prudente… mas você se vendeu barato."); logGame(`DCF conservador: equity ${fmtMi(r.equity)} — o investidor gostou, mas você se vendeu barato.`); }
@@ -1154,6 +1192,7 @@ function round3() {
     const ruins = [...sel].map((id) => COMPS.find((c) => c.id === id)).filter((c) => !c.ok);
     const okN = 3 - ruins.length;
     G.mult = { med, ev, okN };
+    medir("rodada_3", { adequados: okN, mediana: +med.toFixed(1) });
     completarFase(3);
     if (ruins.length) {
       setHumor("irritado"); fala("Esse comparável não tem nada a ver com vocês.");
@@ -1202,6 +1241,7 @@ function round4() {
   $("#berkusGo").onclick = () => {
     const t = total() / 1000; // R$ mi
     G.berkus = { total: t };
+    medir("rodada_4", { berkus_mil: Math.round(t * 1000) });
     completarFase(4);
     if (t > 1.6) { setHumor("irritado"); fala("Nota máxima em tudo? Não é crível."); perderCred(1, "Berkus inflado: nota máxima em tudo não é crível — o investidor travou o módulo em R$ 1,5 mi"); G.berkus.efetivo = 1.5; logGame(`Berkus de ${fmtMi(t)} — o investidor não aceitou: módulo travado em R$ 1,5 mi.`); }
     else { pontuar(100, "Berkus com teto"); darSelo("berkus"); setHumor("recua"); fala("Justo. Vamos ao term sheet?"); G.berkus.efetivo = t; logGame(`Berkus defendido: módulo vale ${fmtMi(t)}.`); }
@@ -1246,6 +1286,7 @@ function round5(ancoraAceita) {
   graficoCapTable(pre);
   $$("#roundBox [data-f]").forEach((b) => (b.onclick = () => {
     const f = b.dataset.f;
+    medir("rodada_5", { decisao: f });
     if (f === "fechar") return fim(pre, dil, runway, "fechado");
     if (f === "pedir") {
       if (G.credibilidade >= 2) { logGame("O investidor aceitou +R$ 500 mil — sua credibilidade sustentou."); return fim(pre + 0.5, (CENARIO.rodada / (pre + 0.5 + CENARIO.rodada)) * 100, runway, "fechado"); }
@@ -1265,6 +1306,11 @@ function fim(pre, dil, runway, status) {
   else if (status === "walk") { setHumor("irritado"); fala("Eu que agradeço. Até nunca."); }
   else if (status === "sem-rodada") { setHumor("neutro"); }
   hud();
+  // Desfecho em uma palavra (o painel da Vercel agrupa por valor) + pré-money; o tempo vai num evento à parte.
+  const desfecho = win ? "faixa_justa" : bom ? "abaixo_da_faixa" : status === "fechado" ? (pre < 5 ? "ancora" : "caro") : status;
+  medir("partida_fim", { desfecho, pre: status === "fechado" ? +pre.toFixed(1) : null });
+  if (inicioPartida.em) medir("partida_tempo", { minutos: Math.round((Date.now() - inicioPartida.em) / 6000) / 10, desfecho });
+  medir("partida_placar", { credibilidade: G.credibilidade, pontos: G.pontos });
   registrarPartida(conta, { pre, dil: +dil.toFixed(1), runway, status, cred: G.credibilidade });
   relatorio();
 }
@@ -1299,7 +1345,7 @@ function relatorio() {
     <div class="fim-cred"><span class="estrelas">${estrelas}</span><span>Credibilidade final ${G.credibilidade}/3</span></div>
     <h3>O que esta partida te ensinou</h3>
     <ul>${licoes.slice(0, 2).map((l) => `<li>${l.s}<div class="licao-vis">${miniVis(l.t)}</div></li>`).join("")}</ul>
-    <p class="muted small">${MONETIZACAO_OFF ? "O relatório completo abaixo tem as outras lições, a análise decisão por decisão e a tabela de sensibilidade do DCF." : "Resumo grátis. O relatório completo tem as outras lições, a análise decisão por decisão e a tabela de sensibilidade do DCF."}</p>`;
+    <p class="muted small">${MONETIZACAO_OFF ? "O relatório completo tem as outras lições, a análise decisão por decisão e a tabela de sensibilidade do DCF." : "Resumo grátis. O relatório completo tem as outras lições, a análise decisão por decisão e a tabela de sensibilidade do DCF."}</p>`;
   const desbloqueado = MONETIZACAO_OFF || ehAdmin(conta) || temPro(conta) || (conta.ultimoRelatorio && conta.ultimoRelatorio === d.pre);
   $("#reportLocked").hidden = desbloqueado;
   $("#reportFull").hidden = !desbloqueado;
@@ -1329,7 +1375,7 @@ function montarRelatorioCompleto() {
       <li><strong>“Por que esse múltiplo?”</strong> → só comps brasileiros early-stage; listado nos EUA não é comparável.</li>
       <li><strong>“O módulo novo não fatura nada.”</strong> → exato: por isso Berkus, com teto — não DCF sobre receita que não existe.</li>
     </ul>
-    <p class="muted small">Relatório completo desbloqueado. Em produção, o PDF é gerado no servidor e enviado por e-mail.</p>`;
+    <p class="muted small">Jogue de novo mudando uma decisão e compare os números.</p>`;
   graficoSensibilidade();
 }
 $("#btnUnlockReport").onclick = () => {
@@ -1372,7 +1418,7 @@ function atualizarMenu() {
   $("#playsLine").textContent = String(conta.partidas.length);
   const melhores = conta.partidas.filter((p) => p.status === "fechado");
   $("#bestLine").textContent = melhores.length ? fmtMi(Math.max(...melhores.map((p) => p.pre))) : "—";
-  $("#accountLabel").textContent = (conta.email || `conta ${conta.id.slice(0, 6)}…`) + (ehAdmin(conta) ? " · admin" : "");
+  $("#accountLabel").textContent = (conta.email || "jogando sem cadastro") + (ehAdmin(conta) ? " · admin" : "");
   // Monetização desligada: nada de loja nem passes — jogo gratuito e ilimitado.
   if (MONETIZACAO_OFF) { $("#creditsLine").textContent = "Jogo gratuito — partidas ilimitadas"; const bs = $("#btnStore"); if (bs) bs.hidden = true; }
   // Medidor do bloco "O que é isso?": desliza da âncora (R$ 4 mi) até o defendido (R$ 7 mi).
@@ -1398,6 +1444,8 @@ function iniciarPartida() {
   if (!chk.ok) { msg("#menuMsg", "Você não tem passes. Compre um passe para jogar.", "err"); renderStore(); show("#screen-store"); return; }
   const via = consumirPartida(conta); salvarConta(conta);
   logGame(`Partida iniciada (via: ${via}).`);
+  inicioPartida.em = Date.now();
+  medir("partida_inicio", { n: conta.partidas.length + 1 });
   Object.assign(G, { rodada: 0, credibilidade: 3, aceitouAncora: false, exigiuDemais: false, dcf: null, mult: null, berkus: null, preFinal: null, desfecho: null, pontos: 0, fases: [] });
   $("#gameLog").innerHTML = "";
   show("#screen-intro");
@@ -1406,18 +1454,30 @@ function iniciarPartida() {
 $("#btnPlay").onclick = iniciarPartida;
 $("#btnGloss").onclick = () => { montarGlossario(); show("#screen-gloss"); };
 $("#btnGlossBack").onclick = () => { atualizarMenu(); show("#screen-menu"); };
-$("#btnStartRound").onclick = () => { show("#screen-game"); round1(); };
+$("#btnStartRound").onclick = () => { medir("aula_concluida"); show("#screen-game"); round1(); };
 
 /* ---------------- login ---------------- */
 function entrar() {
   $("#accountBadge").hidden = false;
   atualizarMenu(); show("#screen-menu");
 }
+// Caminho principal de quem chega pelo LinkedIn: joga sem cadastro. A conta é criada só
+// neste navegador (ou reaproveitada, depois de "sair") e a partida começa na aula.
+$("#btnJogarAgora").onclick = () => {
+  encerrarRosto(); descartarPendente();
+  const nova = !conta;
+  if (!conta) conta = novaConta(null);
+  medir("entrada", { metodo: "sem_cadastro", nova });
+  entrar();
+  iniciarPartida();
+};
 $("#btnEmail").onclick = () => { encerrarRosto(); descartarPendente(); $("#emailBox").hidden = false; $("#faceBox").hidden = true; $("#emailInput").focus(); };
 $("#btnEmailGo").onclick = () => {
   const email = $("#emailInput").value.trim();
   if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return msg("#loginMsg", "Informe um e-mail válido.", "err");
+  const nova = !conta;
   if (!conta) conta = novaConta(email); else { conta.email = email; salvarConta(conta); }
+  medir("entrada", { metodo: "email", nova });
   // Entrou por e-mail e este aparelho ainda não tem o rosto: oferece vincular com 1 foto
   // só — é assim que o rosto passa a existir aqui (sem servidor, não há como puxar o
   // cadastro de outro aparelho). Recusar vai direto para o jogo; a oferta volta no
@@ -1469,7 +1529,7 @@ function pintarComoFunciona(para) {
   const passo = (titulo, texto, ativo) => h("li", { class: ativo ? "atual" : null }, h("b", {}, titulo), h("span", {}, texto));
   const como = h("ol", { class: "rosto-como" },
     passo("Olhe para a câmera", "Uns 2 segundos, sozinho e com luz de frente.", true),
-    passo("Já cadastrou?", "Você entra na sua conta, com os passes, sem senha nem código.", false),
+    passo("Já cadastrou?", "Você entra na sua conta, com o histórico de partidas, sem senha nem código.", false),
     passo("Primeira vez?", "Mostramos o termo e, se aceitar, o rosto fica cifrado neste navegador. Em outro aparelho, entre com o e-mail e vincule o rosto lá.", false),
   );
   $("#faceFlow").replaceChildren(
@@ -1744,6 +1804,7 @@ async function capturar(para, desafioDado) {
       };
       salvarConta(conta);
     }
+    medir("entrada", { metodo: "rosto", nova: false });
     msg("#loginMsg", "Reconheci você. Bem-vinda de volta.", "ok");
     entrar();
   } else pintarCadastrado();
@@ -1770,7 +1831,7 @@ function pintarCadastroPendente(erro) {
   marca.addEventListener("change", () => (seguir.disabled = !marca.checked));
   const agoraNao = () => { descartarPendente(); fecharFace(); };
   const form = h("form", { class: "rosto-consent", onsubmit: (ev) => { ev.preventDefault(); if (marca.checked) confirmarCadastroPendente(); } },
-    h("p", {}, "Não encontrei cadastro para este rosto. Quer cadastrá-lo nesta conta? Assim seus passes voltam em qualquer aparelho, só olhando para a câmera. Não precisa olhar de novo: usamos a leitura que acabou de fazer."),
+    h("p", {}, "Não encontrei cadastro para este rosto. Quer cadastrá-lo nesta conta? Assim, neste navegador, você entra só olhando para a câmera. Não precisa olhar de novo: usamos a leitura que acabou de fazer."),
     h("div", { class: "rosto-termo" }, termo.map((p) => h("p", {}, p)), h("p", { class: "muted small" }, `Termo versão ${e.termoVersao ?? ROSTO.TERMO_VERSAO}.`)),
     h("label", { class: "rosto-marca", for: "rosto-ok" }, marca,
       " Tenho 18 anos ou mais, li a política e autorizo o tratamento do meu rosto (dado biométrico) para esta finalidade."),
@@ -1859,7 +1920,43 @@ $("#btnSair").onclick = () => { encerrarRosto(); descartarPendente(); $("#accoun
 
 /* ---------------- código aberto: de onde veio este jogo ---------------- */
 const _origem = $("#origemDialog");
-$("#btnOrigem").onclick = () => _origem.showModal();
+$("#btnOrigem").onclick = () => { medir("codigo_aberto"); _origem.showModal(); };
+
+/* ---------------- Quick, compartilhar e rolagem entre rodadas ---------------- */
+// Todo link para o site da Quick carrega data-quick com o lugar do clique (topo, fim, rodapé).
+document.addEventListener("click", (ev) => {
+  const a = ev.target?.closest?.("[data-quick]");
+  if (a) medir("clique_quick", { local: a.dataset.quick });
+});
+const URL_JOGO = "https://valuation-game-tau.vercel.app/";
+$("#btnCompartilhar").onclick = async () => {
+  const d = G.desfecho;
+  const resultado = d && d.status === "fechado"
+    ? `Fechei a rodada da Vetta a ${fmtMi(d.pre)} pré-money, entregando ${d.dil.toFixed(1).replace(".", ",")}% da empresa.`
+    : d && d.status === "walk" ? "Pedi demais e o investidor levantou da mesa."
+    : "Saí da mesa sem rodada e a Vetta ficou sem caixa.";
+  const texto = `${resultado} Valuation: o jogo da rodada, da Quick Solutions AI. Consegue fazer melhor?`;
+  const url = `${URL_JOGO}?utm_source=linkedin&utm_medium=compartilhar`;
+  // Celular: a folha de compartilhar do sistema (inclui o app do LinkedIn). Computador: o
+  // compartilhador do LinkedIn, que só aceita a URL; o texto vai para a área de transferência.
+  if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+    try { await navigator.share({ title: "Valuation: o jogo da rodada", text: texto, url }); medir("compartilhar", { canal: "sistema" }); }
+    catch {}
+    return;
+  }
+  // Abre a janela antes de qualquer await: depois dele o Safari trata como pop-up e bloqueia.
+  window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`, "_blank", "noopener");
+  medir("compartilhar", { canal: "linkedin" });
+  try { await navigator.clipboard.writeText(`${texto} ${url}`); msg("#compartilharMsg", "Texto copiado: cole no post do LinkedIn.", "ok"); } catch {}
+};
+// Rodadas 2 a 5 trocam o conteúdo de #roundBox sem rolar: traz a pergunta nova para a vista.
+new MutationObserver(() => {
+  if ($("#screen-game").hidden || G.rodada < 2) return;
+  const box = $("#roundBox"), r = box.getBoundingClientRect();
+  if (r.top < 0 || r.top > innerHeight * 0.5) {
+    box.scrollIntoView({ behavior: REDUZIR_MOVIMENTO ? "auto" : "smooth", block: "start" });
+  }
+}).observe($("#roundBox"), { childList: true });
 // Clique fora da caixa (no fundo escuro) também fecha.
 _origem.addEventListener("click", (ev) => {
   if (ev.target !== _origem) return;
@@ -1871,4 +1968,7 @@ _origem.addEventListener("click", (ev) => {
 /* ---------------- init ---------------- */
 atualizarBotaoFace();
 if (conta) { $("#accountBadge").hidden = false; atualizarMenu(); show("#screen-menu"); }
-else { show("#screen-login"); aquecerFace(); } // modelos prontos antes de pedirem a câmera
+else { show("#screen-login"); }
+// O rosto agora é caminho secundário: os modelos (alguns MB) só baixam quando a pessoa abre
+// "Entrar com rosto ou e-mail", ainda antes de pedir a câmera.
+$("#entrarConta").addEventListener("toggle", (ev) => { if (ev.target.open) aquecerFace(); });

@@ -4,6 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Valuation: o jogo da rodada — Quick Solutions AI</title>
+<meta name="description" content="Negocie uma rodada seed em 5 rodadas e aprenda valuation na prática: DCF, múltiplos, Berkus e ancoragem. Grátis, em 5 minutos.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Quick Solutions AI">
+<meta property="og:title" content="Valuation: o jogo da rodada">
+<meta property="og:description" content="Você é a fundadora da Vetta e o investidor abriu em R$ 4 mi. Consegue fechar a rodada num valuation justo? Grátis, em 5 minutos.">
+<meta property="og:url" content="https://valuation-game-tau.vercel.app/">
+<meta property="og:image" content="https://valuation-game-tau.vercel.app/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0B1D33">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -11,11 +22,12 @@
 <div id="app">
 
   <header class="topbar">
-    <img src="assets/icon.svg" alt="Quick Solutions AI" class="logo">
+    <img src="assets/icon.svg" alt="" class="logo">
     <div class="brand">
       <strong>Valuation: o jogo da rodada</strong>
       <span>by Quick Solutions AI</span>
     </div>
+    <a class="quick-link" data-quick="topo" href="https://quicksolutions-ai.com/?utm_source=valuation-game&amp;utm_medium=link&amp;utm_campaign=topo" target="_blank" rel="noopener">Conheça a Quick<span aria-hidden="true"> ↗</span></a>
     <div class="account" id="accountBadge" hidden>
       <span id="accountLabel"></span>
       <button id="btnSair" class="linklike" type="button">sair</button>
@@ -24,38 +36,39 @@
 
   <!-- ============ LOGIN ============ -->
   <section id="screen-login" class="screen">
-    <div class="hero">
+    <div class="entrada-texto">
+      <p class="kicker">Jogo de negociação · 5 minutos · grátis</p>
       <h1>Você é a fundadora da <span class="accent">Vetta</span>.</h1>
-      <p class="lead">SaaS de gestão para clínicas. ARR<button type="button" class="gq" data-g="arr" aria-label="O que é ARR?">?</button> de R$ 1,2 mi, crescendo 8% ao mês. Caixa para <strong>6 meses</strong>. Um investidor quer entrar com <strong>R$ 1,5 mi</strong> — e abriu a negociação em <strong>R$ 4 mi</strong> pré-money<button type="button" class="gq" data-g="premoney" aria-label="O que é pré-money?">?</button>.</p>
+      <p class="lead">SaaS de gestão para clínicas. ARR<button type="button" class="gq" data-g="arr" aria-label="O que é ARR?">?</button> de R$ 1,2 mi, crescendo 8% ao mês. Caixa para <strong>6 meses</strong>. Um investidor quer entrar com <strong>R$ 1,5 mi</strong> e abriu a negociação em <strong>R$ 4 mi</strong> pré-money<button type="button" class="gq" data-g="premoney" aria-label="O que é pré-money?">?</button>.</p>
       <p class="lead">Sua missão: fechar a rodada num valuation justo, sem entregar equity demais nem deixar o investidor ir embora.</p>
+      <ul class="entrada-como">
+        <li><b>1</b><span><strong>Aula visual em 4 passos</strong> antes de sentar à mesa.</span></li>
+        <li><b>2</b><span><strong>5 rodadas</strong>: âncora, DCF, múltiplos, Berkus e term sheet.</span></li>
+        <li><b>3</b><span><strong>Relatório completo</strong> com a análise decisão por decisão.</span></li>
+      </ul>
     </div>
 
-    <div class="card">
-      <h2>Entrar</h2>
-      <p class="muted">Escolha como abrir sua conta. O rosto é o mesmo padrão do Enxame: só o embedding é guardado, nunca a foto.</p>
-      <div class="row">
-        <button id="btnFace" class="btn primary" type="button">Entrar com o rosto</button>
-        <button id="btnEmail" class="btn" type="button">Entrar com e-mail</button>
-      </div>
+    <div class="card entrada-acao">
+      <button id="btnJogarAgora" class="btn primary big" type="button">Jogar agora</button>
+      <p class="muted small entrada-nota">Sem cadastro. Seu progresso fica neste navegador.</p>
       <p id="faceStatus" class="msg ok" hidden></p>
+      <details id="entrarConta" class="entrar-conta">
+        <summary>Já jogou? Entrar com rosto ou e-mail</summary>
+        <div class="row">
+          <button id="btnFace" class="btn" type="button">Entrar com o rosto</button>
+          <button id="btnEmail" class="btn" type="button">Entrar com e-mail</button>
+        </div>
+        <p class="muted small">Do rosto guardamos só uma representação numérica cifrada, nunca a foto.</p>
+      </details>
       <div id="faceBox" hidden>
         <div id="faceFlow"></div>
       </div>
       <div id="emailBox" hidden>
         <label>E-mail <input id="emailInput" type="email" placeholder="voce@empresa.com" autocomplete="email"></label>
         <button id="btnEmailGo" class="btn primary" type="button">Criar / abrir conta</button>
-        <p class="muted small">Demonstração: a conta é criada neste navegador. Em produção, a conta vive no dbEngenho (schema <code>game_valuation</code>).</p>
+        <p class="muted small">A conta fica neste navegador.</p>
       </div>
       <p id="loginMsg" class="msg" role="status"></p>
-    </div>
-
-    <div class="card soft">
-      <h3>Como funciona</h3>
-      <ul>
-        <li><strong>Jogo gratuito e ilimitado</strong> — jogue quantas vezes quiser, sem pagar nada.</li>
-        <li>Comece pela <strong>aula visual</strong>: em 4 passos, como valuation e negociação funcionam — antes de sentar à mesa.</li>
-        <li>O <strong>relatório completo</strong> é grátis e vem com a análise decisão por decisão.</li>
-      </ul>
     </div>
   </section>
 
@@ -66,7 +79,7 @@
       <p class="lead">A Vetta tem 6 meses de caixa. O investidor espera sua resposta.</p>
     </div>
     <div class="card">
-      <div class="credits-line"><span>Seus passes</span><strong id="creditsLine">—</strong></div>
+      <div class="credits-line"><span>Plano</span><strong id="creditsLine">—</strong></div>
       <div class="credits-line"><span>Partidas jogadas</span><strong id="playsLine">0</strong></div>
       <div class="credits-line"><span>Melhor valuation fechado</span><strong id="bestLine">—</strong></div>
       <p class="muted small" style="margin:12px 0 0">Meus selos</p>
@@ -94,9 +107,11 @@
         <li><strong>Diluição</strong><button type="button" class="gq" data-g="diluicao" aria-label="O que é diluição?">?</button> e <strong>runway</strong><button type="button" class="gq" data-g="runway" aria-label="O que é runway?">?</button> — valuation alto demais sem justificativa espanta; baixo demais entrega a empresa.</li>
       </ul>
     </div>
-    <button id="btnHistory" class="linklike" type="button">Ver minhas partidas</button>
-    <button id="btnVincular" class="linklike" type="button" hidden>Vincular meu rosto aqui (1 foto)</button>
-    <button id="btnGloss" class="linklike" type="button">Glossário — o que significa cada sigla</button>
+    <div class="menu-links">
+      <button id="btnHistory" class="linklike" type="button">Ver minhas partidas</button>
+      <button id="btnVincular" class="linklike" type="button" hidden>Vincular meu rosto aqui</button>
+      <button id="btnGloss" class="linklike" type="button">Glossário: o que significa cada sigla</button>
+    </div>
     <div id="historyList" class="card soft" hidden></div>
   </section>
 
@@ -124,6 +139,7 @@
   <!-- ============ INTRO ============ -->
   <section id="screen-intro" class="screen" hidden>
     <h1>A mesa de negociação</h1>
+    <div class="intro-grid">
     <div class="card">
       <h2>Como funciona — em 4 passos</h2>
       <ol class="aula">
@@ -172,11 +188,13 @@
       <h3 class="reveal">O relógio do caixa</h3>
       <div id="runwayChart" class="chart reveal"></div>
     </div>
+    </div>
     <button id="btnStartRound" class="btn primary big" type="button">Sentar à mesa — Rodada 1 de 5</button>
   </section>
 
   <!-- ============ JOGO ============ -->
   <section id="screen-game" class="screen" hidden>
+   <div class="jogo-painel">
     <div class="cena" id="cena" data-humor="neutro">
       <div class="fala" id="falaInvestidor">R$ 4 mi pré-money. Fecha?</div>
       <svg viewBox="0 0 560 210" role="img" aria-label="A mesa de negociação: você, fundadora da Vetta, de frente com o investidor">
@@ -184,7 +202,7 @@
         <rect x="14" y="152" width="532" height="8" rx="4" fill="#1E3A5C"/>
         <g transform="rotate(-4 250 168)"><rect x="228" y="158" width="44" height="26" rx="3" fill="#EAF1F8"/><line x1="234" y1="166" x2="266" y2="166" stroke="#6B7C93" stroke-width="2"/><line x1="234" y1="172" x2="262" y2="172" stroke="#6B7C93" stroke-width="2"/></g>
         <g transform="rotate(3 310 168)"><rect x="288" y="158" width="44" height="26" rx="3" fill="#EAF1F8"/><line x1="294" y1="166" x2="326" y2="166" stroke="#6B7C93" stroke-width="2"/><line x1="294" y1="172" x2="322" y2="172" stroke="#6B7C93" stroke-width="2"/></g>
-        <g id="fundadora" transform="translate(48,18)">
+        <g transform="translate(48,18)"><g id="fundadora">
           <path d="M18 118 Q18 76 62 76 Q106 76 106 118 L106 134 L18 134 Z" fill="#1E63E9"/>
           <path d="M50 78 L62 92 L74 78 L62 74 Z" fill="#fff"/>
           <rect x="54" y="60" width="16" height="18" rx="6" fill="#F2C9A4"/>
@@ -196,8 +214,8 @@
           <path d="M53 56 Q62 63 71 56" stroke="#1B2A3A" stroke-width="2.5" fill="none" stroke-linecap="round"/>
           <circle cx="44" cy="54" r="4" fill="#F2A0A0" opacity=".55"/>
           <circle cx="80" cy="54" r="4" fill="#F2A0A0" opacity=".55"/>
-        </g>
-        <g id="investidor" transform="translate(392,18)">
+        </g></g>
+        <g transform="translate(392,18)"><g id="investidor">
           <path d="M18 118 Q18 76 62 76 Q106 76 106 118 L106 134 L18 134 Z" fill="#33475E"/>
           <path d="M50 78 L62 96 L74 78 L62 74 Z" fill="#fff"/>
           <path d="M58 92 L66 92 L64 118 L60 118 Z" fill="#E5484D"/>
@@ -217,7 +235,7 @@
           <path class="boca-sorriso" d="M54 58 Q63 66 72 58" stroke="#1B2A3A" stroke-width="2.5" fill="none" stroke-linecap="round"/>
           <path class="boca-brava" d="M54 64 Q63 56 72 64" stroke="#1B2A3A" stroke-width="2.5" fill="none" stroke-linecap="round"/>
           <circle class="boca-surpresa" cx="63" cy="60" r="4" fill="#1B2A3A"/>
-        </g>
+        </g></g>
       </svg>
       <div class="cena-nomes"><span><b>Você</b> · fundadora da Vetta</span><span><b>Investidor</b> · quer entrar com R$ 1,5 mi</span></div>
       <div class="cartas-metodo">
@@ -236,24 +254,41 @@
     <div class="xp"><div class="xp-top"><span>Pontos de defesa</span><strong id="xpLabel">0 / 600 pts</strong></div><div class="xp-bar"><i id="xpFill"></i></div></div>
     <div class="hud">
       <div><span>Rodada</span><strong id="hudRound">1/5</strong></div>
-      <div><span>Valuation defendido</span><strong id="hudVal">—</strong></div>
+      <div><span>Valuation</span><strong id="hudVal">—</strong></div>
       <div><span>Credibilidade</span><strong id="hudCred">●●●</strong></div>
       <div><span>Runway</span><strong id="hudRunway">6 meses</strong></div>
     </div>
-    <div id="roundBox"></div>
     <div class="val-gauge" id="valGauge" aria-label="Medidor do valuation defendido">
       <div class="val-fair"></div>
       <div class="val-marker" id="valMarker" hidden></div>
     </div>
     <div class="val-scale"><span>R$ 4 mi</span><span class="val-fair-label">faixa justa: R$ 6–7,5 mi</span><span>R$ 8 mi</span></div>
+   </div>
+   <div class="jogo-rodada">
+    <div id="roundBox"></div>
     <div id="gameLog" class="log"></div>
+   </div>
   </section>
 
   <!-- ============ RELATÓRIO ============ -->
   <section id="screen-report" class="screen" hidden>
     <h1 id="reportTitle">Veredito</h1>
     <div id="celebracao" class="celebracao" hidden></div>
+    <div class="relatorio-grid">
+    <div class="relatorio-principal">
     <div id="reportFree" class="card"></div>
+    <div class="card fim-cta">
+      <h2>Gostou? Leve o resultado para o LinkedIn.</h2>
+      <p class="muted">Desafie quem você conhece a fechar a rodada melhor que você.</p>
+      <div class="row">
+        <button id="btnCompartilhar" class="btn primary" type="button">Compartilhar no LinkedIn</button>
+        <a class="btn" data-quick="fim" href="https://quicksolutions-ai.com/?utm_source=valuation-game&amp;utm_medium=cta&amp;utm_campaign=fim" target="_blank" rel="noopener">Conhecer a Quick Solutions AI</a>
+      </div>
+      <p class="muted small">Este jogo foi feito pela Quick Solutions AI: software e IA sob medida para o seu negócio.</p>
+      <p id="compartilharMsg" class="msg" role="status"></p>
+    </div>
+    </div>
+    <div class="relatorio-lateral">
     <div id="reportLocked" class="card locked" hidden>
       <h2>Relatório completo + PDF</h2>
       <p>O relatório completo traz a análise decisão por decisão, a tabela de sensibilidade do DCF e o mapa das objeções do investidor.</p>
@@ -263,6 +298,8 @@
       <p class="muted small">Demonstração: desbloqueia na hora e registra no extrato local.</p>
     </div>
     <div id="reportFull" class="card" hidden></div>
+    </div>
+    </div>
     <div class="row">
       <button id="btnAgain" class="btn primary" type="button">Jogar de novo (mudar uma variável)</button>
       <button id="btnReportMenu" class="btn" type="button">Voltar ao menu</button>
@@ -272,7 +309,7 @@
   <div id="toasts" class="toasts" aria-live="polite"></div>
 
   <footer class="foot">
-    <p>Valuation: o jogo da rodada · by <strong>Quick Solutions AI</strong> · quicksolutions-ai.com</p>
+    <p>Valuation: o jogo da rodada · by <strong>Quick Solutions AI</strong> · <a data-quick="rodape" href="https://quicksolutions-ai.com/?utm_source=valuation-game&amp;utm_medium=link&amp;utm_campaign=rodape" target="_blank" rel="noopener">quicksolutions-ai.com</a></p>
     <p class="muted small">Jogo educativo de código aberto (MIT), nascido do Game-Anything (HKUDS). Os números da Vetta são fictícios. Não é recomendação de investimento.</p>
     <p><button id="btnOrigem" class="linklike" type="button">Código aberto · de onde veio este jogo</button></p>
   </footer>

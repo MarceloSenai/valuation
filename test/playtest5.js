@@ -37,7 +37,7 @@ const modo = (pg, m) => pg.evaluate((x) => { window.__modo = x; window.__detCall
 const detCalls = (pg) => pg.evaluate(() => window.__detCalls);
 /** Abre "Entrar com o rosto" e marca a autorização (quando a caixa aparece). */
 const abrirEntrar = async (pg) => {
-  await pg.click('#btnFace'); await sleep(400);
+  await pg.evaluate(() => { const d = document.querySelector('#entrarConta'); if (d) d.open = true; }); await pg.click('#btnFace'); await sleep(400);
   await clickText(pg, 'Entrar com o rosto'); await sleep(400);
   if (await pg.$('#rosto-ok')) { await pg.click('#rosto-ok'); await clickText(pg, 'Abrir a câmera'); }
 };
@@ -122,9 +122,12 @@ const novaPagina = async (browser, modoInicial, errors) => {
   const errors = [];
   const page = await novaPagina(browser, 'ok', errors);
 
-  // ---- 1. Aquecimento em 2º plano ao abrir o login
+  // ---- 1. Visitante novo não baixa os modelos; eles aquecem ao abrir "Entrar com rosto ou e-mail"
+  const frio = await page.evaluate(() => { try { return FACE.modelos; } catch (e) { return 'ERR:' + e.message; } });
+  check('1. modelos não baixam só por abrir o login', frio !== true, frio);
+  await page.evaluate(() => { document.querySelector('#entrarConta').open = true; }); await sleep(800);
   const warm = await page.evaluate(() => { try { return FACE.modelos; } catch (e) { return 'ERR:' + e.message; } });
-  check('1. modelos aquecidos ao abrir o login', warm === true, warm);
+  check('1. modelos aquecidos ao abrir a entrada com conta', warm === true, warm);
 
   // ---- 2. Cadastro por rosto: leitura com amostras boas, gravado cifrado
   await modo(page, 'ok');
@@ -192,7 +195,7 @@ const novaPagina = async (browser, modoInicial, errors) => {
   // ---- 4b. Apagar o rosto apaga o cadastro, a chave e a autorização lembrada
   await page.evaluate(() => { localStorage.removeItem('qv_rosto_autorizou'); });
   await page.click('#btnSair'); await sleep(400);
-  await page.click('#btnFace'); await sleep(400);
+  await page.evaluate(() => { const d = document.querySelector('#entrarConta'); if (d) d.open = true; }); await page.click('#btnFace'); await sleep(400);
   page.once('dialog', (d) => d.accept());
   await clickText(page, 'Apagar meu rosto');
   await waitFor(page, () => (document.querySelector('#loginMsg')?.textContent || '').includes('apagado'));
@@ -204,7 +207,7 @@ const novaPagina = async (browser, modoInicial, errors) => {
   await page.evaluate(() => { localStorage.removeItem('qv_conta_v1'); localStorage.removeItem('qv_rosto_autorizou'); });
   await page.reload({ waitUntil: 'networkidle2' }); await sleep(600);
   await modo(page, 'ok');
-  await page.click('#btnEmail'); await page.type('#emailInput', 'teste@exemplo.com');
+  await page.evaluate(() => { const d = document.querySelector('#entrarConta'); if (d) d.open = true; }); await page.click('#btnEmail'); await page.type('#emailInput', 'teste@exemplo.com');
   await page.click('#btnEmailGo'); await sleep(600);
   check('5. após e-mail, oferece vincular o rosto', (await flowText(page)).includes('Vincular meu rosto aqui'), await flowText(page));
   await page.click('#rosto-ok'); await clickText(page, 'Vincular meu rosto');

@@ -17,6 +17,9 @@
   --radius: 14px;
 }
 * { box-sizing: border-box; }
+/* show() alterna o atributo hidden nas telas; com display: grid/flex nelas, o hidden
+   do navegador perderia. Isto garante que hidden sempre esconde. */
+[hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0; background: var(--navy); color: var(--ink);
@@ -130,7 +133,7 @@ label { display: block; font-weight: 600; margin: 10px 0 2px; }
 .hud span { display: block; font-size: 11px; color: var(--slate); text-transform: uppercase; letter-spacing: .04em; }
 .hud strong { font-size: 14px; }
 .log { font-size: 13px; color: var(--ink-dim); }
-.log p { margin: 4px 0; border-left: 3px solid var(--blue); padding-left: 10px; }
+.log p { margin: 4px 0; padding: 6px 10px; background: var(--navy-2); border-radius: 8px; }
 
 .choice { display: block; width: 100%; text-align: left; margin: 8px 0; padding: 14px; }
 .choice small { display: block; font-weight: 400; color: var(--ink-dim); margin-top: 4px; }
@@ -179,8 +182,8 @@ table.sens tr.hl td { background: #173A6B; font-weight: 700; }
 }
 .gloss-sheet h3 { margin-top: 0; }
 .gloss-ex {
-  background: var(--navy); border-left: 3px solid var(--blue);
-  padding: 10px 12px; border-radius: 0 10px 10px 0; font-size: 14px;
+  background: var(--navy); border: 1px solid var(--line);
+  padding: 10px 12px; border-radius: 10px; font-size: 14px;
 }
 .gloss-ex b { color: var(--blue-light); }
 .gloss-item { border: 1px solid var(--line); border-radius: 12px; margin: 8px 0; background: var(--navy-2); }
@@ -191,7 +194,7 @@ table.sens tr.hl td { background: #173A6B; font-weight: 700; }
 .gloss-item p { padding: 0 14px 12px; margin: 0; }
 .gloss-item .gloss-ex { margin: 0 14px 12px; }
 .porque {
-  background: #12294D; border: 1px solid var(--blue); border-left: 4px solid var(--blue-light);
+  background: #12294D; border: 1px solid var(--blue);
   border-radius: 12px; padding: 12px 14px; margin: 12px 0;
 }
 .porque b { color: var(--blue-light); }
@@ -357,7 +360,6 @@ table.sens tr.hl td { background: #173A6B; font-weight: 700; }
   #investidor, #fundadora, .xp-bar i, .cena .sobr-e, .cena .sobr-d { transition: none; }
 }
 @media (max-width: 420px) {
-  .hud { grid-template-columns: repeat(2, 1fr); }
   .fim-grid { grid-template-columns: 1fr; }
   h1 { font-size: 23px; }
   .aula-metodos { grid-template-columns: 1fr; }
@@ -377,3 +379,106 @@ table.sens tr.hl td { background: #173A6B; font-weight: 700; }
 .origem-links li { margin: 4px 0; }
 .origem-links a { color: var(--blue-light); }
 .origem form { display: flex; justify-content: flex-end; margin: 0; }
+
+/* =====================================================================
+   Layout responsivo (12/2026). Base = celular; desktop em blocos min-width.
+   ===================================================================== */
+a.btn { display: inline-flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; }
+.btn:focus-visible, .linklike:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--blue-light); outline-offset: 2px; }
+
+/* topo: link direto para a Quick, sempre visível */
+.quick-link { flex: none; font-size: 13px; font-weight: 700; color: var(--blue-light); text-decoration: none; padding: 12px 2px; white-space: nowrap; }
+.quick-link:hover { text-decoration: underline; }
+
+/* entrada: jogar primeiro, conta depois */
+.kicker { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--blue-light); margin: 20px 0 0; }
+.entrada-texto h1 { margin-top: 6px; }
+.entrada-como { list-style: none; margin: 16px 0 4px; padding: 0; display: grid; gap: 10px; }
+.entrada-como li { display: flex; gap: 12px; align-items: flex-start; margin: 0; }
+.entrada-como b { flex: none; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--navy-3); border: 1px solid var(--line); color: var(--blue-light); font-size: 13px; }
+.entrada-como span { color: var(--ink-dim); padding-top: 2px; }
+.entrada-acao .btn.big { font-size: 18px; padding: 16px 20px; }
+.entrada-nota { text-align: center; margin: 8px 0 2px; }
+.entrar-conta { border-top: 1px solid var(--line); margin-top: 12px; }
+.entrar-conta summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--blue-light); font-weight: 600; list-style: none; }
+.entrar-conta summary::-webkit-details-marker { display: none; }
+.entrar-conta summary::after { content: "+"; margin-left: auto; font-size: 18px; }
+.entrar-conta[open] summary::after { content: "−"; }
+.menu-links { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.menu-links .linklike { min-height: 44px; }
+.fim-cta h2 { font-size: 18px; }
+
+/* celular: a decisão da rodada sobe para perto da primeira tela */
+@media (max-width: 767px) {
+  /* "Jogar agora" sobe para logo depois da missão; a lista dos 3 passos vai para baixo dele */
+  #screen-login { display: flex; flex-direction: column; }
+  .entrada-texto { display: contents; }
+  .entrada-acao { order: 1; margin-top: 10px; }
+  /* topo logado: some o rótulo da conta, o título quebra em 2 linhas sem espremer */
+  .brand { min-width: 0; flex: 1; }
+  .brand span { display: none; }
+  #accountLabel { display: none; }
+  .entrada-como { order: 2; margin-top: 4px; }
+  .cena { padding: 40px 8px 2px; }
+  .cena svg { max-height: 132px; }
+  .cena-nomes { font-size: 11px; }
+  .cartas-metodo { display: none; } /* o mapa de fases logo abaixo já mostra o mesmo */
+  .fala { font-size: 12px; max-width: 64%; }
+  .hud { grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0; }
+  .hud div { padding: 6px 2px; }
+  .hud span { font-size: 10px; letter-spacing: 0; }
+  .hud strong { font-size: 13px; }
+  .mapa-fases { margin-top: 10px; }
+  .jogo-rodada .card { margin-top: 10px; }
+}
+@media (max-width: 360px) {
+  .cena svg { max-height: 108px; }
+  .cena-nomes { display: none; }
+  .quick-link { font-size: 12px; }
+  .brand span { display: none; }
+}
+
+/* tablet: coluna mais larga, sem dividir */
+@media (min-width: 768px) {
+  #app { max-width: 760px; padding: 0 24px 40px; }
+  .cena svg { max-height: 210px; }
+  .intro-grid .facts { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* desktop: a largura vira contexto, lado a lado */
+@media (min-width: 1024px) {
+  #app { max-width: 1200px; padding: 0 40px 48px; }
+  h1 { font-size: 32px; }
+  .topbar { padding-top: 20px; }
+
+  #screen-login { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 64px; align-items: center; min-height: calc(100vh - 230px); }
+  .entrada-texto h1 { font-size: 46px; line-height: 1.08; letter-spacing: -.03em; }
+  .entrada-texto .lead { max-width: 58ch; font-size: 18px; }
+  .entrada-acao { padding: 28px; margin: 0; }
+
+  #screen-menu { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 28px; align-items: start; }
+  #screen-menu > .hero, #screen-menu > .menu-links, #screen-menu > #historyList { grid-column: 1 / -1; }
+  #screen-menu > .card.soft { grid-column: 1 / -1; }
+
+  .intro-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+  .intro-grid .facts { grid-template-columns: 1fr 1fr; }
+  #btnStartRound { display: block; max-width: 440px; margin: 10px auto 0; }
+
+  /* jogo: placar fixo à esquerda, decisão à direita */
+  #screen-game { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 36px; align-items: start; }
+  .jogo-painel { position: sticky; top: 16px; }
+  .jogo-rodada #roundBox > .card { margin-top: 14px; }
+
+  .relatorio-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+  .relatorio-grid .card { margin-top: 0; }
+  .relatorio-principal .card + .card { margin-top: 14px; }
+  #screen-report > .row { max-width: 640px; }
+
+  #screen-gloss, #screen-store { max-width: 760px; }
+  .foot { display: grid; grid-template-columns: 1fr auto; gap: 0 24px; align-items: center; }
+  .foot p:first-child { grid-column: 1; }
+  .foot p:nth-child(2) { grid-column: 1; margin: 0; }
+  .foot p:last-child { grid-column: 2; grid-row: 1 / span 2; }
+}
+
+.entrada-acao .msg:empty, .fim-cta .msg:empty { margin: 0; min-height: 0; padding: 0; }
