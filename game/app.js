@@ -84,7 +84,9 @@ function novaConta(email) {
     gratisRestantes: 5, passes: [], extrato: [], partidas: [], rosto: null,
   };
   c.extrato.push({ em: c.criadoEm, tipo: "bonus", creditos: 5, detalhe: "5 partidas grátis (expira em 14 dias)" });
-  salvarConta(c); return c;
+  salvarConta(c);
+  setTimeout(() => nuvem.sincronizar()); // depois de quem chamou atribuir a conta
+  return c;
 }
 let conta = carregarConta();
 // Migração do modelo antigo (1 grátis, booleano) para o aprovado em 10/12/2026
@@ -134,7 +136,54 @@ function comprar(c, plano) {
   c.extrato.push({ em: agora.toISOString(), tipo: "compra", valor: p.centavos / 100, detalhe: `${p.nome} — ${BRL2(p.centavos / 100)} (demonstração, sem cobrança real)` });
   salvarConta(c); return passe;
 }
-function registrarPartida(c, resumo) { c.partidas.push({ ...resumo, em: new Date().toISOString() }); salvarConta(c); }
+function registrarPartida(c, resumo, decisoes) {
+  c.partidas.push({ ...resumo, id: uid(), em: new Date().toISOString(), decisoes });
+  salvarConta(c);
+  nuvem.sincronizar();
+}
+
+/* ---------------- nuvem: conta, partidas e rosto no banco ----------------
+   Fala com a função da Vercel (game/api/jogo.js → Supabase, schema game_valuation). Se ela não
+   existir (servidor local sem DATABASE_URL, rede fora), o jogo segue igual, só no navegador:
+   nada aqui bloqueia o jogo nem mostra erro. O que vai para o banco:
+   - a conta (id aleatório + e-mail, se a pessoa deu) e o resumo de cada partida;
+   - o rosto: só o vetor de 128 números, e só de quem tem e-mail e aceitou o termo desta versão.
+     É cifrado lá (AES-256-GCM). Serve para recuperar a conta em outro aparelho: e-mail + rosto. */
+const nuvem = {
+  ligada: false, rosto: false, pronta: null,
+  iniciar() {
+    this.pronta ??= fetch("/api/jogo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ acao: "estado" }) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { this.ligada = Boolean(j?.banco); this.rosto = this.ligada && Boolean(j?.rosto); })
+      .catch(() => {});
+    return this.pronta;
+  },
+  async chamar(acao, dados) {
+    await this.iniciar();
+    if (!this.ligada) return null;
+    try {
+      const r = await fetch("/api/jogo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ acao, ...dados }) });
+      return await r.json();
+    } catch { return null; }
+  },
+  /** Garante a conta no banco e manda as partidas que ainda não foram. Idempotente. */
+  async sincronizar() {
+    if (!conta) return;
+    await this.iniciar();
+    if (!this.ligada) return;
+    const c = conta;
+    const r = await this.chamar("conta", { id: c.id, email: c.email ?? null });
+    if (!r?.ok) return;
+    if (r.emailEmUso !== c.emailEmUso) { c.emailEmUso = r.emailEmUso || undefined; salvarConta(c); }
+    for (const p of c.partidas) {
+      if (p.sinc) continue;
+      if (!p.id) p.id = uid();
+      const ok = await this.chamar("partida", { conta: c.id, partida: { id: p.id, em: p.em, status: p.status, pre: p.pre, dil: p.dil, runway: p.runway, cred: p.cred, decisoes: p.decisoes } });
+      if (ok?.ok) p.sinc = true;
+    }
+    if (c === conta) salvarConta(c);
+  },
+};
 
 /* ---------------- rosto (padrão Enxame) ----------------
    Enxame (public/rosto.js + src/rosto.ts + rosto/servico.py): a tela só orienta —
@@ -164,15 +213,16 @@ const ROSTO = {
   DIST_LIMIAR: 0.5, DIST_MARGEM: 0.08, DIST_CONSISTENCIA: 0.4,
   AMOSTRAS: 3, LEITURA_MS: 8000,
   MODELO_LOCAL: "face-api-128-euclid-v2",
-  TERMO_VERSAO: "2026-12-10.2",
-  // Termo do modo local: diz o que de fato acontece aqui (sem servidor). Com API_BASE, vale o termo
-  // que o servidor manda em GET /api/rosto.
+  // 2026-12-10.3: o rosto passa a ter cópia no banco (contas com e-mail). Quem cadastrar de agora
+  // em diante aceita este texto; os cadastros antigos seguem só no navegador até um novo cadastro.
+  TERMO_VERSAO: "2026-12-10.3",
   TERMO: [
-    "Ao cadastrar seu rosto, você autoriza o Valuation a tratar um dado biométrico seu (LGPD, art. 11) com uma única finalidade: reconhecer você para abrir esta conta neste navegador.",
-    "Durante a leitura a câmera analisa alguns quadros na hora, neste aparelho. Nenhuma imagem é guardada nem enviada a lugar nenhum.",
-    "Guardamos só uma representação numérica do rosto (embedding), cifrada com uma chave que não sai deste navegador, até você apagá-la. O botão \"Apagar meu rosto\" apaga o cadastro e a chave na hora.",
-    "O rosto não é obrigatório: o e-mail continua valendo como alternativa.",
-    "Controlador: Quick Soluções de TI Ltda. Nesta versão nada do rosto sai do seu aparelho: sem servidor, sem operador externo e sem transferência internacional. Os modelos de reconhecimento vêm de um CDN público (jsDelivr), mas nenhuma imagem nem embedding vai para lá.",
+    "Ao cadastrar seu rosto, você autoriza a Quick Soluções de TI Ltda. a tratar um dado biométrico seu (LGPD, art. 11, I) com uma única finalidade: reconhecer você para abrir a sua conta do Valuation, neste e em outros aparelhos.",
+    "A câmera analisa alguns quadros na hora, neste aparelho. Nenhuma imagem é guardada nem enviada a lugar nenhum: só sai daqui uma representação numérica do rosto (128 números).",
+    "Essa representação fica cifrada neste navegador e, se a sua conta tiver e-mail, também no nosso banco de dados (Supabase, servidores nos EUA), cifrada com AES-256 e ligada só à sua conta. Para entrar em outro aparelho, você informa o e-mail e o rosto confirma que é você.",
+    "Guardamos até você apagar. O botão \"Apagar meu rosto\" exclui na hora a cópia deste navegador e a do banco.",
+    "O rosto não é obrigatório: dá para jogar sem cadastro ou só com o e-mail.",
+    "Detalhes, operadores e seus direitos na política de privacidade (privacidade.html).",
   ],
 };
 // Leitura boa: um rosto só, nítido, perto, no centro e de frente, com luz.
@@ -279,6 +329,8 @@ function h(tag, attrs = {}, ...filhos) {
   for (const f of filhos.flat()) if (f != null && f !== false) e.append(f);
   return e;
 }
+// replaceChildren escreve null/false como texto ("null" aparecia na tela do rosto): filtra antes.
+const trocar = (el, ...filhos) => el.replaceChildren(...filhos.flat().filter((f) => f != null && f !== false));
 
 // Navegador embutido de app (WhatsApp, Instagram, Facebook, TikTok, LinkedIn…): no Android quase nunca libera a câmera.
 const _ua = navigator.userAgent;
@@ -507,6 +559,9 @@ const servicoLocal = {
     if (!descritores?.length) return { ok: false, erro: "Não consegui uma leitura boa do rosto. Tente de novo." };
     const media = faceMedia(descritores);
     descritores.forEach((d) => d.fill(0));
+    // E-mail com rosto no banco (outro aparelho): a leitura vai para a função, que compara 1:1
+    // com o rosto da conta desse e-mail e, se bater, devolve a conta e o histórico.
+    if (para === "entrar" && FACE.emailNuvem) return entrarPelaNuvem(FACE.emailNuvem, media);
     // O cadastro guardado está cifrado: abre só aqui, na hora de comparar, e é zerado em seguida.
     let guardado = rostoLocalValido(conta?.rosto) ? await decifrarRosto(conta.rosto, conta.id) : null;
     if (conta?.rosto && !guardado) {
@@ -542,17 +597,52 @@ const servicoLocal = {
   },
   descartarPendente(token) { const p = PENDENTES.get(token); if (p) { p.vetor.fill(0); PENDENTES.delete(token); } },
   async apagar() {
+    if (conta) await nuvem.chamar("rosto_apagar", { conta: conta.id }); // apaga também a cópia do banco
     if (conta?.rosto) { conta.rosto = null; delete conta.rostoRevincular; salvarConta(conta); }
     await apagarChaveRosto();
     try { localStorage.removeItem(CHAVE_AUTORIZOU); } catch {}
     return { ok: true };
   },
 };
-/** Grava o embedding cifrado na conta e zera o vetor em claro, dê certo ou não. */
-async function gravarRostoLocal(vetor) {
+async function entrarPelaNuvem(email, media) {
+  const r = await nuvem.chamar("rosto_entrar", { email, vetor: Array.from(media) });
+  if (!r?.ok) {
+    media.fill(0);
+    return { ok: false, status: 404, naoReconhecido: true, erro: r?.bloqueado
+      ? "Muitas tentativas com este e-mail. Espere 1 hora ou jogue sem cadastro."
+      : r ? "Não reconheci seu rosto para este e-mail. Tente de novo com luz de frente, sozinho na imagem."
+      : "Sem conexão com o servidor. Tente de novo." };
+  }
+  // A conta do banco passa a ser a deste navegador. As partidas locais que ainda não tinham ido
+  // para o banco vêm junto e são mandadas para a conta recuperada.
+  const locais = (conta?.partidas ?? []).filter((p) => !p.sinc);
+  const remotas = (r.partidas ?? []).map((p) => ({ ...p, sinc: true }));
+  conta = {
+    id: r.conta.id, email: r.conta.email, criadoEm: new Date().toISOString(),
+    gratisExpiraEm: new Date(Date.now() + GRATIS_DIAS * 864e5).toISOString(), gratisRestantes: 5,
+    passes: [], extrato: [], partidas: [...remotas, ...locais], rosto: null,
+  };
+  salvarConta(conta);
+  FACE.emailNuvem = null;
+  await gravarRostoLocal(media, { semNuvem: true }); // a próxima entrada neste aparelho é local; zera `media`
+  nuvem.sincronizar();
+  return { ok: true };
+}
+
+/** Grava o embedding cifrado na conta e zera o vetor em claro, dê certo ou não. Com o banco ligado
+    e a conta com e-mail, manda também a cópia para o banco (cifrada lá, com a chave do servidor). */
+async function gravarRostoLocal(vetor, { semNuvem = false } = {}) {
   try {
+    let naNuvem = false;
+    if (!semNuvem && conta.email && !conta.emailEmUso) {
+      await nuvem.sincronizar(); // a conta precisa existir no banco antes do rosto
+      if (nuvem.rosto && !conta.emailEmUso) {
+        const r = await nuvem.chamar("rosto_cadastrar", { conta: conta.id, vetor: Array.from(vetor), consentimento: true, termoVersao: ROSTO.TERMO_VERSAO });
+        naNuvem = Boolean(r?.ok);
+      }
+    }
     const cifrado = await cifrarRosto(vetor, conta.id);
-    conta.rosto = { ...cifrado, modelo: ROSTO.MODELO_LOCAL, termoVersao: ROSTO.TERMO_VERSAO, consentimentoEm: new Date().toISOString() };
+    conta.rosto = { ...cifrado, modelo: ROSTO.MODELO_LOCAL, termoVersao: ROSTO.TERMO_VERSAO, consentimentoEm: new Date().toISOString(), nuvem: naNuvem || semNuvem };
     delete conta.rostoRevincular;
     salvarConta(conta);
     return { ok: true };
@@ -1311,7 +1401,12 @@ function fim(pre, dil, runway, status) {
   medir("partida_fim", { desfecho, pre: status === "fechado" ? +pre.toFixed(1) : null });
   if (inicioPartida.em) medir("partida_tempo", { minutos: Math.round((Date.now() - inicioPartida.em) / 6000) / 10, desfecho });
   medir("partida_placar", { credibilidade: G.credibilidade, pontos: G.pontos });
-  registrarPartida(conta, { pre, dil: +dil.toFixed(1), runway, status, cred: G.credibilidade });
+  registrarPartida(conta, { pre, dil: +dil.toFixed(1), runway, status, cred: G.credibilidade }, {
+    ancora: G.aceitouAncora ? "aceitou" : G.exigiuDemais ? "exigiu" : "contrapos",
+    wacc: G.dcf ? Math.round(G.dcf.w * 100) : null, g: G.dcf ? Math.round(G.dcf.g * 100) : null,
+    comps_ok: G.mult?.okN ?? null, berkus_mi: G.berkus ? +G.berkus.total.toFixed(2) : null,
+    pontos: G.pontos, desfecho,
+  });
   relatorio();
 }
 
@@ -1472,9 +1567,28 @@ $("#btnJogarAgora").onclick = () => {
   iniciarPartida();
 };
 $("#btnEmail").onclick = () => { encerrarRosto(); descartarPendente(); $("#emailBox").hidden = false; $("#faceBox").hidden = true; $("#emailInput").focus(); };
-$("#btnEmailGo").onclick = () => {
+$("#btnEmailGo").onclick = async () => {
   const email = $("#emailInput").value.trim();
   if (!email || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return msg("#loginMsg", "Informe um e-mail válido.", "err");
+  // Este e-mail já tem conta com rosto no banco (cadastrada em outro aparelho) e não é a conta
+  // deste navegador: recuperar a conta exige confirmar com o rosto. Só o e-mail não basta.
+  const ehDaqui = conta?.email && conta.email.toLowerCase() === email.toLowerCase() && !conta.emailEmUso;
+  if (!ehDaqui) {
+    const botao = $("#btnEmailGo"); botao.disabled = true;
+    const info = await nuvem.chamar("email", { email });
+    botao.disabled = false;
+    if (info?.temRosto) {
+      FACE.emailNuvem = email;
+      $("#emailBox").hidden = true; $("#faceBox").hidden = false;
+      medir("entrada_nuvem", { etapa: "pediu_rosto" });
+      return pintarConsentimento("entrar");
+    }
+    if (info?.temConta) {
+      // Conta de outro aparelho, sem rosto: não há como provar que é sua. Segue com uma conta
+      // deste navegador; o e-mail fica só aqui e não é ligado à conta do banco.
+      msg("#loginMsg", "Este e-mail já tem conta em outro aparelho, sem rosto cadastrado. Seguimos com uma conta só deste navegador.", "");
+    }
+  }
   const nova = !conta;
   if (!conta) conta = novaConta(email); else { conta.email = email; salvarConta(conta); }
   medir("entrada", { metodo: "email", nova });
@@ -1500,8 +1614,12 @@ function oferecerVinculo() {
       ? h("p", { class: "msg" }, "Melhoramos o reconhecimento do rosto e o cadastro antigo foi apagado. Vincule de novo para continuar entrando só olhando para a câmera.")
       : null,
     h("p", {}, "Você entrou com o e-mail. Quer vincular seu rosto aqui? Depois, basta olhar para a câmera para entrar. Leva uns 2 segundos."),
+    h("details", { class: "rosto-termo-dobra" }, h("summary", {}, "Ler o termo"),
+      h("div", { class: "rosto-termo" }, ROSTO.TERMO.map((p) => h("p", {}, p)), linkPolitica(ROSTO.TERMO_VERSAO))),
     h("label", { class: "rosto-marca", for: "rosto-ok" }, marca, " Tenho 18 anos ou mais, li a política e autorizo o tratamento do meu rosto (dado biométrico) para esta finalidade."),
-    h("p", { class: "muted small" }, "O rosto fica só neste navegador, cifrado. Nenhuma imagem é guardada."),
+    h("p", { class: "muted small" }, nuvem.rosto
+      ? "O rosto fica cifrado neste navegador e no nosso banco, para você entrar em outro aparelho. Nenhuma imagem é guardada."
+      : "O rosto fica só neste navegador, cifrado. Nenhuma imagem é guardada."),
     seguir,
     h("p", { class: "rosto-alternativa" }, h("button", { type: "button", class: "linklike", onclick: () => { fecharFace(); entrar(); } }, "Agora não — ir para o jogo")),
   );
@@ -1509,11 +1627,11 @@ function oferecerVinculo() {
 }
 /* ---------------- rosto: telas (espelham public/rosto.js do Enxame) ---------------- */
 function irParaEmail() {
-  encerrarRosto(); descartarPendente();
+  encerrarRosto(); descartarPendente(); FACE.emailNuvem = null;
   $("#faceBox").hidden = true; $("#emailBox").hidden = false; $("#emailInput").focus();
 }
 function fecharFace() {
-  encerrarRosto(); descartarPendente();
+  encerrarRosto(); descartarPendente(); FACE.emailNuvem = null;
   $("#faceBox").hidden = true;
   // Veio do menu ("Vincular meu rosto neste aparelho"): fechar volta para o jogo.
   if (FACE.deMenu) { FACE.deMenu = false; entrar(); }
@@ -1530,25 +1648,34 @@ function pintarComoFunciona(para) {
   const como = h("ol", { class: "rosto-como" },
     passo("Olhe para a câmera", "Uns 2 segundos, sozinho e com luz de frente.", true),
     passo("Já cadastrou?", "Você entra na sua conta, com o histórico de partidas, sem senha nem código.", false),
-    passo("Primeira vez?", "Mostramos o termo e, se aceitar, o rosto fica cifrado neste navegador. Em outro aparelho, entre com o e-mail e vincule o rosto lá.", false),
+    passo("Primeira vez?", nuvem.rosto
+      ? "Mostramos o termo e, se aceitar, o rosto fica cifrado neste navegador e, se a conta tiver e-mail, no nosso banco. Em outro aparelho, entre com o e-mail e confirme com o rosto."
+      : "Mostramos o termo e, se aceitar, o rosto fica cifrado neste navegador. Em outro aparelho, entre com o e-mail e vincule o rosto lá.", false),
   );
-  $("#faceFlow").replaceChildren(
+  trocar($("#faceFlow"),
     cabecalhoFace("Entrar com o rosto"),
-    ...(e.demo ? [h("p", { class: "rosto-demo" }, "Demonstração — análise local (sem servidor): conta e rosto ficam só neste navegador.")] : []),
     e.revincular && !e.cadastrado
       ? h("p", { class: "msg" }, "Melhoramos o reconhecimento do rosto e o cadastro antigo foi apagado. Olhe para a câmera para cadastrar de novo.")
       : null,
     e.cadastrado
-      ? h("p", { class: "msg ok" }, "Seu rosto está cadastrado neste navegador. Em outro aparelho, entre com o e-mail e vincule o rosto lá.")
+      ? h("p", { class: "msg ok" }, conta?.rosto?.nuvem
+        ? "Seu rosto está cadastrado. Em outro aparelho, entre com o e-mail e confirme com o rosto."
+        : "Seu rosto está cadastrado neste navegador. Em outro aparelho, entre com o e-mail e vincule o rosto lá.")
       : como,
     h("div", { class: "rosto-botoes rosto-botoes-grandes" },
       h("button", { type: "button", class: "btn primary", onclick: () => pintarConsentimento(para) }, "Entrar com o rosto")),
     e.cadastrado ? h("button", { type: "button", class: "linklike danger", onclick: apagarRosto }, "Apagar meu rosto") : null,
-    h("p", { class: "muted small" }, "Sem servidor, conta e rosto ficam só neste navegador."),
+    h("p", { class: "muted small" }, nuvem.rosto
+      ? "Já cadastrou em outro aparelho? Use o e-mail: o rosto confirma que é você."
+      : "Conta e rosto ficam só neste navegador."),
     h("p", { class: "rosto-alternativa" }, h("button", { type: "button", class: "linklike", onclick: irParaEmail }, "Usar o e-mail")),
   );
 }
 
+function linkPolitica(versao) {
+  return h("p", { class: "muted small" }, `Termo versão ${versao}. `,
+    h("a", { href: "privacidade.html", target: "_blank", rel: "noopener" }, "Política de privacidade"), ".");
+}
 function pintarConsentimento(para, erro) {
   if (para === "entrar" && !erro && autorizouEntrar()) return capturar(para);
   const e = FACE.estado || {};
@@ -1560,7 +1687,7 @@ function pintarConsentimento(para, erro) {
     // Entrar: sem texto antes da câmera (quem já tem cadastro só quer entrar). Os avisos de cadastro aparecem
     // depois da leitura, e só se o rosto não for encontrado (pintarCadastroPendente).
     para === "cadastrar"
-      ? h("div", { class: "rosto-termo" }, termo.map((p) => h("p", {}, p)), h("p", { class: "muted small" }, `Termo versão ${e.termoVersao ?? ROSTO.TERMO_VERSAO}.`))
+      ? h("div", { class: "rosto-termo" }, termo.map((p) => h("p", {}, p)), linkPolitica(e.termoVersao ?? ROSTO.TERMO_VERSAO))
       : null,
     h("label", { class: "rosto-marca", for: "rosto-ok" }, marca,
       para === "cadastrar"
@@ -1613,7 +1740,7 @@ async function capturar(para, desafioDado) {
   const barra = h("div", { class: "rosto-barra" }, h("i"));
   const passosUl = h("ol", { class: "rosto-passos", "aria-hidden": "true" });
   const palco = h("div", { class: "rosto-palco" }, video, h("div", { class: "rosto-oval" }), seta);
-  flow.replaceChildren(
+  trocar(flow,
     cabecalhoFace(para === "cadastrar" ? "Cadastrar meu rosto" : "Entrar com o rosto"),
     palco, instrucao, barra, passosUl,
     h("p", { class: "muted small" }, "A câmera desliga antes de enviar. Nenhuma foto é guardada."),
@@ -1811,7 +1938,7 @@ async function capturar(para, desafioDado) {
 }
 
 function pintarCadastrado() {
-  $("#faceFlow").replaceChildren(
+  trocar($("#faceFlow"),
     cabecalhoFace("Rosto cadastrado"),
     h("p", { class: "msg ok" }, "Pronto. Neste navegador, basta olhar para a câmera para entrar. Em outro aparelho, entre com o e-mail e vincule o rosto lá."),
     h("p", { class: "muted small" }, "Para excluir o cadastro, use \"Apagar meu rosto\" na tela de entrada."),
@@ -1832,11 +1959,14 @@ function pintarCadastroPendente(erro) {
   const agoraNao = () => { descartarPendente(); fecharFace(); };
   const form = h("form", { class: "rosto-consent", onsubmit: (ev) => { ev.preventDefault(); if (marca.checked) confirmarCadastroPendente(); } },
     h("p", {}, "Não encontrei cadastro para este rosto. Quer cadastrá-lo nesta conta? Assim, neste navegador, você entra só olhando para a câmera. Não precisa olhar de novo: usamos a leitura que acabou de fazer."),
-    h("div", { class: "rosto-termo" }, termo.map((p) => h("p", {}, p)), h("p", { class: "muted small" }, `Termo versão ${e.termoVersao ?? ROSTO.TERMO_VERSAO}.`)),
+    h("div", { class: "rosto-termo" }, termo.map((p) => h("p", {}, p)), linkPolitica(e.termoVersao ?? ROSTO.TERMO_VERSAO)),
     h("label", { class: "rosto-marca", for: "rosto-ok" }, marca,
       " Tenho 18 anos ou mais, li a política e autorizo o tratamento do meu rosto (dado biométrico) para esta finalidade."),
     erro ? h("p", { class: "msg err", role: "alert" }, erro) : null,
     h("p", { class: "muted small" }, "Se não aceitar, a leitura é apagada agora e nada fica guardado."),
+    nuvem.rosto && !conta?.email
+      ? h("p", { class: "muted small" }, "Sem e-mail, o rosto fica só neste navegador. Para entrar em outro aparelho, use o e-mail e vincule o rosto.")
+      : null,
     h("div", { class: "rosto-botoes rosto-botoes-grandes" },
       seguir,
       h("button", { type: "button", class: "btn", onclick: agoraNao }, "Agora não")),
@@ -1966,6 +2096,7 @@ _origem.addEventListener("click", (ev) => {
 });
 
 /* ---------------- init ---------------- */
+nuvem.iniciar().then(() => nuvem.sincronizar()); // contas e partidas antigas sobem na primeira visita
 atualizarBotaoFace();
 if (conta) { $("#accountBadge").hidden = false; atualizarMenu(); show("#screen-menu"); }
 else { show("#screen-login"); }

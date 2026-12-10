@@ -1,0 +1,9 @@
+{
+  "name": "valuation-game-web",
+  "private": true,
+  "type": "module",
+  "description": "Site estático do jogo + função da Vercel em api/jogo.js",
+  "dependencies": {
+    "pg": "^8.13.0"
+  }
+}

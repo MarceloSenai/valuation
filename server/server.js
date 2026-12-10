@@ -13,6 +13,10 @@ const PORT = Number(process.env.PORT ?? 3000);
 const HOST = process.env.HOST ?? "127.0.0.1";
 
 app.use(rotasRosto);
+// Mesma função que roda na Vercel (game/api/jogo.js): conta, partidas e rosto no banco.
+// Sem DATABASE_URL ela responde {banco:false} e o jogo fica no modo local.
+const { default: jogo } = await import("../game/api/jogo.js");
+app.post("/api/jogo", express.json({ limit: "32kb" }), jogo);
 
 // O jogo estático (game/) — mesma origem do backend, sem CORS.
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..", "game");

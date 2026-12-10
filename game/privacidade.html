@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Política de privacidade — Valuation: o jogo da rodada</title>
+<meta name="description" content="Que dados o Valuation guarda, para quê, onde e como apagar.">
+<meta name="theme-color" content="#0B1D33">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<style>
+  .politica { max-width: 72ch; }
+  .politica h2 { margin-top: 32px; }
+  .politica table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  .politica th, .politica td { text-align: left; vertical-align: top; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+  .politica th { color: var(--ink-dim); font-weight: 600; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <img src="assets/icon.svg" alt="" class="logo">
+    <div class="brand"><strong>Valuation: o jogo da rodada</strong><span>by Quick Solutions AI</span></div>
+    <a class="quick-link" href="./">Voltar ao jogo</a>
+  </header>
+
+  <main class="politica">
+    <h1>Política de privacidade</h1>
+    <p class="muted">Versão 2026-12-10.3 · vale para o termo do rosto da mesma versão.</p>
+
+    <h2>Quem é o controlador</h2>
+    <p>Quick Soluções de TI Ltda. (Quick Solutions AI), responsável pelo jogo <strong>Valuation: o jogo da rodada</strong>. Para qualquer pedido sobre seus dados, fale com a gente pelo site <a href="https://quicksolutions-ai.com/?utm_source=valuation-game&amp;utm_medium=link&amp;utm_campaign=privacidade" target="_blank" rel="noopener">quicksolutions-ai.com</a>.</p>
+
+    <h2>O que guardamos e para quê</h2>
+    <table>
+      <tr><th>Dado</th><th>Para quê</th><th>Onde</th></tr>
+      <tr><td>Conta: um código aleatório e, se você informar, o e-mail</td><td>Guardar seu histórico de partidas e recuperar a conta em outro aparelho</td><td>Neste navegador e no nosso banco</td></tr>
+      <tr><td>Resumo de cada partida (decisões, pré-money, diluição, runway, credibilidade, pontos)</td><td>Mostrar seu histórico e medir, de forma agregada, como o jogo é jogado</td><td>Neste navegador e no nosso banco</td></tr>
+      <tr><td>Rosto: uma representação numérica de 128 números, nunca imagem</td><td>Confirmar que é você ao entrar com o e-mail em outro aparelho (dado biométrico, LGPD art. 11, com o seu consentimento)</td><td>Cifrada neste navegador; e, se a conta tiver e-mail, cifrada também no nosso banco</td></tr>
+      <tr><td>Eventos de uso, sem e-mail nem código da conta (ex.: "partida terminada na faixa justa")</td><td>Contar acessos e partidas</td><td>Vercel Web Analytics, sem cookies</td></tr>
+    </table>
+    <p>Não guardamos fotos nem vídeo. A câmera analisa alguns quadros na hora, no seu aparelho, e só sai dele a representação numérica do rosto. Não guardamos seu endereço IP no banco.</p>
+
+    <h2>Quem processa por nós (operadores)</h2>
+    <ul>
+      <li><strong>Vercel</strong>: hospeda o site e a função que grava no banco; mede acessos sem cookies.</li>
+      <li><strong>Supabase</strong>: banco de dados (Postgres). Os servidores ficam nos EUA: é uma transferência internacional, feita para executar o serviço que você pediu.</li>
+      <li><strong>jsDelivr</strong>: entrega os modelos de reconhecimento facial ao seu navegador. Nenhum dado seu vai para lá.</li>
+    </ul>
+
+    <h2>Como o rosto é protegido</h2>
+    <p>No navegador, o rosto fica cifrado com uma chave que o próprio navegador cria e não deixa ser copiada. No banco, é cifrado com AES-256-GCM com uma chave que só a função do servidor conhece, e a cifra de uma conta não abre em outra. Para entrar, comparamos a leitura nova só com o rosto da conta do e-mail informado. Cinco tentativas erradas em uma hora bloqueiam aquele e-mail por uma hora.</p>
+    <p>Um limite que você deve conhecer: a verificação não detecta se é uma pessoa ao vivo. Alguém com uma foto boa sua e o seu e-mail poderia abrir a sua conta, que guarda só histórico de jogo. Se isso te incomoda, não cadastre o rosto: o jogo funciona igual sem ele.</p>
+
+    <h2>Por quanto tempo</h2>
+    <p>Até você apagar. O rosto sai na hora pelo botão <strong>Apagar meu rosto</strong> (tela de entrada com o rosto), no navegador e no banco. Limpar os dados do navegador apaga a cópia local.</p>
+
+    <h2>Seus direitos</h2>
+    <p>Você pode pedir confirmação, acesso, correção, portabilidade e exclusão dos seus dados, e revogar o consentimento do rosto a qualquer momento (LGPD, art. 18). Peça pelo site da Quick; respondemos em até 15 dias.</p>
+
+    <p><a class="btn primary" href="./">Voltar ao jogo</a></p>
+  </main>
+</div>
+</body>
+</html>
