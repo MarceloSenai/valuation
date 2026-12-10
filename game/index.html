@@ -273,8 +273,23 @@
 
   <footer class="foot">
     <p>Valuation: o jogo da rodada · by <strong>Quick Solutions AI</strong> · quicksolutions-ai.com</p>
-    <p class="muted small">Jogo educativo inspirado no Game-Anything (HKUDS, MIT). Os números da Vetta são fictícios. Não é recomendação de investimento.</p>
+    <p class="muted small">Jogo educativo de código aberto (MIT), nascido do Game-Anything (HKUDS). Os números da Vetta são fictícios. Não é recomendação de investimento.</p>
+    <p><button id="btnOrigem" class="linklike" type="button">Código aberto · de onde veio este jogo</button></p>
   </footer>
+
+  <dialog id="origemDialog" class="origem" aria-labelledby="origemTitulo">
+    <h3 id="origemTitulo">De onde veio este jogo</h3>
+    <p>O Valuation nasceu de um projeto de código aberto: o <strong>Game-Anything</strong>, do laboratório HKUDS, publicado sob a licença MIT. A ideia dele é transformar qualquer assunto num jogo em que as próprias regras ensinam.</p>
+    <p><strong>O que veio de lá:</strong> o método — esclarecer o tema, aprovar o estilo, construir uma fatia jogável, revisar e verificar — e os seis critérios de qualidade com que o jogo foi avaliado (abre e joga, o novato sabe o que fazer, o visual segue o estilo escolhido, é divertido e justo, as regras do domínio decidem o desfecho, dá para jogar de novo e comparar).</p>
+    <p><strong>O que é nosso:</strong> o tema (DCF, múltiplos, Berkus e a negociação de uma rodada seed), as telas, as regras, o login por rosto e o servidor, escritos pela Quick Solutions AI.</p>
+    <p><strong>E segue aberto:</strong> o código do Valuation também é MIT. Pode ler, copiar, adaptar e usar em aula ou no seu produto; só mantenha o aviso de licença.</p>
+    <ul class="origem-links">
+      <li><a href="https://github.com/HKUDS/Game-Anything" target="_blank" rel="noopener">Game-Anything no GitHub (HKUDS)</a></li>
+      <li><a href="https://github.com/MarceloSenai/valuation" target="_blank" rel="noopener">Código do Valuation no GitHub</a></li>
+      <li><a href="https://github.com/MarceloSenai/valuation/blob/main/LICENSE" target="_blank" rel="noopener">Licença MIT do Valuation</a></li>
+    </ul>
+    <form method="dialog"><button class="btn primary" type="submit">Fechar</button></form>
+  </dialog>
 
   <div id="glossBackdrop" class="gloss-backdrop" hidden></div>
   <div id="glossSheet" class="gloss-sheet" role="dialog" aria-modal="true" aria-labelledby="glossTitle" hidden>

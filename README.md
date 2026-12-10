@@ -1,6 +1,8 @@
 # Valuation: o jogo da rodada
 
-Jogo educativo em pt-BR, inspirado no **Game-Anything** (HKUDS, MIT): você é a fundadora da Vetta, SaaS de gestão para clínicas, negociando uma rodada seed de R$ 1,5 mi. O investidor ancora em R$ 4 mi pré-money. Defenda o valuation com **DCF, múltiplos e Berkus** — e feche sem entregar equity demais.
+[![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-1E63E9.svg)](LICENSE)
+
+Jogo educativo em pt-BR, **de código aberto (MIT)**, nascido do **[Game-Anything](https://github.com/HKUDS/Game-Anything)** (HKUDS, MIT): você é a fundadora da Vetta, SaaS de gestão para clínicas, negociando uma rodada seed de R$ 1,5 mi. O investidor ancora em R$ 4 mi pré-money. Defenda o valuation com **DCF, múltiplos e Berkus** — e feche sem entregar equity demais.
 
 > **Sobre o harness:** este jogo foi construído seguindo o método do Game-Anything (clarificar → aprovar estilo → fatia jogável → revisar → verificar), mas **sem rodar o `ga` CLI**: o clone do repositório `HKUDS/Game-Anything` foi barrado por uma checagem de risco de execução do ambiente em 10/12/2026, e o código do harness não foi executado aqui. O jogo é uma implementação própria em HTML/CSS/JS (`game/`), com a declaração `game/ga.json` pronta para `ga verify` quando o harness estiver instalado. Para rodar o fluxo oficial:
 >
@@ -9,6 +11,16 @@ Jogo educativo em pt-BR, inspirado no **Game-Anything** (HKUDS, MIT): você é a
 > cd game-anything && npm install
 > node harness/cli/ga.mjs verify ../game   # quando o jogo estiver no workspace do harness
 > ```
+
+## Código aberto e origem
+
+O Valuation nasceu de um projeto de código aberto, o [Game-Anything](https://github.com/HKUDS/Game-Anything), do laboratório HKUDS (licença MIT), que transforma qualquer assunto num jogo em que as regras ensinam.
+
+- **O que veio do Game-Anything:** o método (esclarecer → aprovar o estilo → fatia jogável → revisar → verificar), os seis checks de qualidade da autoavaliação abaixo e o formato da declaração `game/ga.json`. Nenhum arquivo de código do Game-Anything foi copiado para este repositório (ver a nota sobre o harness acima).
+- **O que é deste projeto:** o tema, as telas, as regras de valuation, o login por rosto, o servidor e as migrações, escritos pela Quick Solutions AI.
+- **Licença:** este código também é MIT (ver [`LICENSE`](LICENSE)). Pode usar, copiar, adaptar e redistribuir, mantendo o aviso de licença.
+
+No jogo, o link **"Código aberto · de onde veio este jogo"**, no rodapé, abre uma janela com esta explicação.
 
 ## Jogar agora
 

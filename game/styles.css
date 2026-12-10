@@ -362,3 +362,18 @@ table.sens tr.hl td { background: #173A6B; font-weight: 700; }
   h1 { font-size: 23px; }
   .aula-metodos { grid-template-columns: 1fr; }
 }
+
+/* Modal "de onde veio este jogo" (código aberto, origem no Game-Anything) */
+.origem {
+  max-width: min(560px, calc(100vw - 32px)); padding: 22px 22px 18px;
+  background: var(--navy-2); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, .5); line-height: 1.5;
+}
+.origem::backdrop { background: rgba(5, 14, 26, .72); }
+.origem h3 { margin: 0 0 10px; }
+.origem p { margin: 0 0 10px; color: var(--ink-dim); }
+.origem p strong { color: var(--ink); }
+.origem-links { margin: 4px 0 16px; padding-left: 18px; }
+.origem-links li { margin: 4px 0; }
+.origem-links a { color: var(--blue-light); }
+.origem form { display: flex; justify-content: flex-end; margin: 0; }

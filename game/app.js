@@ -118,17 +118,30 @@ function registrarPartida(c, resumo) { c.partidas.push({ ...resumo, em: new Date
    Com o backend ligado (API_BASE com a URL do servidor),
    o jogo usa o serviço e não carrega modelo nenhum no navegador — ver server/rosto.js. */
 const API_BASE = ""; // URL do backend do jogo (ex.: https://api.exemplo.com). Vazio = demonstração local.
+/* Modo local (face-api.js, 128 dimensões). Os descritores desse modelo são comparados por
+   DISTÂNCIA EUCLIDIANA, sem normalizar: é a métrica com que ele foi treinado (o FaceMatcher da
+   própria biblioteca usa 0,6). Até 10/12/2026 o jogo usava cosseno ≥ 0,55, limiar copiado do
+   modelo de 512 dimensões do servidor: com face-api, rostos de pessoas diferentes passam disso
+   com folga, então qualquer pessoa entrava na conta cadastrada neste navegador.
+   DIST_LIMIAR 0,5 é mais rígido que o 0,6 da biblioteca: prefere pedir o e-mail a abrir a conta
+   errada. DIST_CONSISTENCIA: as amostras de uma leitura têm de concordar entre si. */
 const ROSTO = {
-  LIMIAR: 0.55, MARGEM: 0.1, LIMIAR_DUPLICATA: 0.45, LIMIAR_DUVIDA: 0.3,
-  TERMO_VERSAO: "2026-12-10",
+  DIST_LIMIAR: 0.5, DIST_MARGEM: 0.08, DIST_CONSISTENCIA: 0.4,
+  AMOSTRAS: 3, LEITURA_MS: 8000,
+  MODELO_LOCAL: "face-api-128-euclid-v2",
+  TERMO_VERSAO: "2026-12-10.2",
+  // Termo do modo local: diz o que de fato acontece aqui (sem servidor). Com API_BASE, vale o termo
+  // que o servidor manda em GET /api/rosto.
   TERMO: [
-    "Ao cadastrar seu rosto, você autoriza o Valuation a tratar um dado biométrico seu (LGPD, art. 11) com uma única finalidade: reconhecer você para recuperar esta conta e os passes em outro navegador ou aparelho.",
-    "Durante a verificação a câmera tira algumas fotos. Elas são analisadas na hora, em memória, e descartadas: nenhuma imagem é guardada.",
-    "Guardamos só uma representação numérica do rosto (embedding), cifrada e ligada a esta conta, até você apagá-la. O botão \"Apagar meu rosto\" a exclui na hora.",
+    "Ao cadastrar seu rosto, você autoriza o Valuation a tratar um dado biométrico seu (LGPD, art. 11) com uma única finalidade: reconhecer você para abrir esta conta neste navegador.",
+    "Durante a leitura a câmera analisa alguns quadros na hora, neste aparelho. Nenhuma imagem é guardada nem enviada a lugar nenhum.",
+    "Guardamos só uma representação numérica do rosto (embedding), cifrada com uma chave que não sai deste navegador, até você apagá-la. O botão \"Apagar meu rosto\" apaga o cadastro e a chave na hora.",
     "O rosto não é obrigatório: o e-mail continua valendo como alternativa.",
-    "Controlador: Quick Soluções de TI Ltda. Operador: o serviço `rosto` (uniface), na rede interna do servidor do jogo. Sem transferência internacional. Você pode apagar o cadastro a qualquer momento no botão \"Apagar meu rosto\".",
+    "Controlador: Quick Soluções de TI Ltda. Nesta versão nada do rosto sai do seu aparelho: sem servidor, sem operador externo e sem transferência internacional. Os modelos de reconhecimento vêm de um CDN público (jsDelivr), mas nenhuma imagem nem embedding vai para lá.",
   ],
 };
+// Leitura boa: um rosto só, nítido, perto, no centro e de frente, com luz.
+const QUALIDADE = { score: 0.6, ladoMin: 0.22, centro: 0.22, giroMin: 0.35, giroMax: 0.65, brilhoMin: 30 };
 const LADO_MAX = 640;
 // Piscada: o olho fica fechado ~1 s e a foto sai no fim do passo, com tempo de reagir à instrução.
 const MS_PASSO = { frente: 2200, esquerda: 2600, direita: 2600, abertos: 1300, fecha_direito: 1800, fecha_esquerdo: 1800 };
@@ -145,11 +158,79 @@ const TEXTO = {
 };
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 const FACE = { modelos: false, stream: null, fluxo: null, pendente: null, estado: null };
-const cos = (a, b) => { let s = 0, na = 0, nb = 0; for (let i = 0; i < a.length; i++) { s += a[i] * b[i]; na += a[i] * a[i]; nb += b[i] * b[i]; } return s / (Math.sqrt(na) * Math.sqrt(nb) || 1); };
+const dist = (a, b) => { let s = 0; for (let i = 0; i < a.length; i++) { const d = a[i] - b[i]; s += d * d; } return Math.sqrt(s); };
+/** Média simples dos descritores, SEM normalizar (a distância euclidiana do face-api usa o vetor cru). */
 function faceMedia(descs) {
   const n = descs[0].length, m = new Array(n).fill(0);
   descs.forEach((d) => d.forEach((v, i) => (m[i] += v / descs.length)));
-  const norma = Math.hypot(...m) || 1; return m.map((v) => v / norma);
+  return m;
+}
+
+/* ---------------- gravação: embedding cifrado neste navegador ----------------
+   AES-256-GCM com WebCrypto. A chave é gerada como NÃO EXTRAÍVEL e guardada no IndexedDB:
+   o script consegue usá-la, mas ninguém consegue lê-la nem copiá-la para outro lugar. O
+   localStorage guarda só iv + cifra; AAD = id da conta (a cifra de uma conta não abre em outra).
+   "Apagar meu rosto" apaga o cadastro E a chave: o que sobrar em backup fica ilegível. */
+const ROSTO_IDB = "qv_rosto";
+const b64 = (u8) => btoa(String.fromCharCode(...u8));
+const deB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+function abrirIdb() {
+  return new Promise((ok, erro) => {
+    const r = indexedDB.open(ROSTO_IDB, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("chaves");
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => erro(r.error);
+  });
+}
+async function idbOp(modo, fn) {
+  const db = await abrirIdb();
+  try {
+    return await new Promise((ok, erro) => {
+      const tx = db.transaction("chaves", modo);
+      const req = fn(tx.objectStore("chaves"));
+      tx.oncomplete = () => ok(req?.result);
+      tx.onerror = tx.onabort = () => erro(tx.error);
+    });
+  } finally { db.close(); }
+}
+async function chaveRosto(criar) {
+  let k = await idbOp("readonly", (s) => s.get("rosto")).catch(() => null);
+  if (!k && criar) {
+    k = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+    await idbOp("readwrite", (s) => s.put(k, "rosto"));
+  }
+  return k || null;
+}
+const apagarChaveRosto = () => idbOp("readwrite", (s) => s.delete("rosto")).catch(() => {});
+async function cifrarRosto(vetor, contaId) {
+  const k = await chaveRosto(true);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const claro = Float32Array.from(vetor);
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: new TextEncoder().encode(contaId) }, k, claro);
+  claro.fill(0);
+  return { iv: b64(iv), cifra: b64(new Uint8Array(ct)) };
+}
+/** Vetor decifrado, ou null (sem chave neste navegador, chave trocada ou cifra adulterada). */
+async function decifrarRosto(r, contaId) {
+  if (!r?.cifra || !r?.iv) return null;
+  const k = await chaveRosto(false);
+  if (!k) return null;
+  try {
+    const claro = await crypto.subtle.decrypt({ name: "AES-GCM", iv: deB64(r.iv), additionalData: new TextEncoder().encode(contaId) }, k, deB64(r.cifra));
+    const f = new Float32Array(claro);
+    return f.length === 128 ? Array.from(f) : null;
+  } catch { return null; }
+}
+/** Cadastro local com o modelo e o formato atuais (cifrado). Os antigos não servem mais. */
+const rostoLocalValido = (r) => !!r && r.modelo === ROSTO.MODELO_LOCAL && !!r.cifra;
+// Migração: cadastros antigos guardavam o descritor EM TEXTO PURO no localStorage e eram
+// comparados por cosseno. Esse dado biométrico sai daqui agora; a pessoa vincula de novo
+// (já cifrado, com o limiar novo). O cadastro remoto (sem descritor) não é tocado.
+if (conta?.rosto?.descritor) {
+  conta.rosto.descritor.fill(0);
+  conta.rosto = null;
+  conta.rostoRevincular = true;
+  salvarConta(conta);
 }
 
 function h(tag, attrs = {}, ...filhos) {
@@ -285,22 +366,75 @@ async function landmarksDe(video) {
   const det = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks(true);
   return det ? det.landmarks : null;
 }
+/**
+ * Uma amostra do vídeo com controle de qualidade. Antes o jogo pegava o quadro que estivesse
+ * na tela depois de 900 ms, com qualquer rosto que o detector achasse (o mais forte, mesmo com
+ * duas pessoas), de lado, longe ou borrado — e esse quadro virava o cadastro.
+ * Devolve { descritor } ou { problema } com a instrução para a pessoa corrigir.
+ */
+async function lerAmostra(video) {
+  const dets = await faceapi
+    .detectAllFaces(video, new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.5 }))
+    .withFaceLandmarks(true).withFaceDescriptors();
+  if (!dets?.length) return { problema: "Não vejo seu rosto. Encaixe o rosto no oval." };
+  if (dets.length > 1) return { problema: "Tem mais de um rosto na imagem. Fique sozinho na frente da câmera." };
+  const d = dets[0];
+  const W = video.videoWidth, H = video.videoHeight, box = d.detection?.box;
+  if ((d.detection?.score ?? 0) < QUALIDADE.score) return { problema: "Imagem pouco nítida. Melhore a luz e segure firme." };
+  if (!box || !W || !H) return { problema: "Não vejo seu rosto. Encaixe o rosto no oval." };
+  if (box.width < QUALIDADE.ladoMin * Math.min(W, H)) return { problema: "Aproxime o rosto da câmera." };
+  const cx = (box.x + box.width / 2) / W - 0.5, cy = (box.y + box.height / 2) / H - 0.5;
+  if (Math.abs(cx) > QUALIDADE.centro || Math.abs(cy) > QUALIDADE.centro) return { problema: "Centralize o rosto no oval." };
+  const g = giroDe(d.landmarks);
+  if (g == null || g < QUALIDADE.giroMin || g > QUALIDADE.giroMax) return { problema: "Olhe de frente para a câmera." };
+  return { descritor: Array.from(d.descriptor) };
+}
 async function descritorDe(video) {
-  const det = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks(true).withFaceDescriptor();
-  return det ? Array.from(det.descriptor) : null;
+  try { return (await lerAmostra(video)).descritor ?? null; } catch { return null; }
 }
 
-/** Regra 1:N do Enxame: aceita só se o melhor passar do limiar e ficar a uma margem do segundo. */
+/**
+ * Leitura completa: junta AMOSTRAS boas seguidas (cerca de 1 a 2 s olhando para a câmera),
+ * orientando a pessoa ao vivo, e só aceita se elas concordarem entre si. Devolve { media },
+ * { erro } ou null (cancelada). As amostras são zeradas; fica só a média.
+ */
+async function lerRosto(video, meu, aviso) {
+  const boas = [];
+  const fim = Date.now() + ROSTO.LEITURA_MS;
+  let problema = null;
+  while (Date.now() < fim && !meu.cancelado && boas.length < ROSTO.AMOSTRAS) {
+    const t0 = Date.now();
+    if (brilho(video) < QUALIDADE.brilhoMin) problema = "Está escuro. Procure uma luz de frente para o rosto.";
+    else {
+      let a;
+      try { a = await lerAmostra(video); } catch { a = { problema: "Não consegui analisar a imagem. Segure firme." }; }
+      if (a.descritor) { boas.push(a.descritor); problema = null; }
+      else problema = a.problema;
+    }
+    aviso(problema ?? (boas.length < ROSTO.AMOSTRAS ? "Isso, segure assim…" : "Pronto."), boas.length / ROSTO.AMOSTRAS);
+    const gasto = Date.now() - t0;
+    if (gasto < 150) await espera(150 - gasto);
+  }
+  if (meu.cancelado) { boas.forEach((b) => b.fill(0)); return null; }
+  if (boas.length < ROSTO.AMOSTRAS) { boas.forEach((b) => b.fill(0)); return { erro: problema ?? "Não consegui uma leitura boa do rosto." }; }
+  const media = faceMedia(boas);
+  const oscilou = boas.some((b) => dist(b, media) > ROSTO.DIST_CONSISTENCIA);
+  boas.forEach((b) => b.fill(0));
+  if (oscilou) { media.fill(0); return { erro: "A leitura oscilou. Segure o celular firme, olhando de frente." }; }
+  return { media };
+}
+
+/** Regra 1:N do Enxame, em distância: aceita só se o mais perto ficar abaixo do limiar e a uma margem do segundo. */
 function decidirLocal(indice, alvo) {
-  let melhor = null, segundo = -1;
+  let melhor = null, segundo = Infinity;
   for (const it of indice) {
-    const n = cos(it.vetor, alvo);
-    if (!melhor || n > melhor.nota) { if (melhor) segundo = melhor.nota; melhor = { conta: it.conta, nota: n }; }
-    else if (n > segundo) segundo = n;
+    const n = dist(it.vetor, alvo);
+    if (!melhor || n < melhor.nota) { if (melhor) segundo = melhor.nota; melhor = { conta: it.conta, nota: n }; }
+    else if (n < segundo) segundo = n;
   }
   if (!melhor) return { conta: null, nota: null, resultado: "vazio" };
-  if (melhor.nota < ROSTO.LIMIAR) return { conta: null, nota: melhor.nota, resultado: "abaixo" };
-  if (melhor.nota - Math.max(0, segundo) < ROSTO.MARGEM) return { conta: null, nota: melhor.nota, resultado: "ambiguo" };
+  if (melhor.nota > ROSTO.DIST_LIMIAR) return { conta: null, nota: melhor.nota, resultado: "abaixo" };
+  if (segundo - melhor.nota < ROSTO.DIST_MARGEM) return { conta: null, nota: melhor.nota, resultado: "ambiguo" };
   return { conta: melhor.conta, nota: melhor.nota, resultado: "aceito" };
 }
 
@@ -328,46 +462,70 @@ function desafioLocal(para, modo) {
 const PENDENTES = new Map(); // token -> {vetor, criado} — leitura pendente, só em memória, 10 min
 const servicoLocal = {
   async estado() {
-    return { demo: true, ligado: true, cadastrado: Boolean(conta?.rosto), temConta: Boolean(conta), termoVersao: ROSTO.TERMO_VERSAO, termo: ROSTO.TERMO };
+    return { demo: true, ligado: true, cadastrado: rostoLocalValido(conta?.rosto), revincular: Boolean(conta?.rostoRevincular), temConta: Boolean(conta), termoVersao: ROSTO.TERMO_VERSAO, termo: ROSTO.TERMO };
   },
   async desafio() { return desafioLocal("entrar"); },
   desafioExtra() { return desafioLocal("entrar", "piscada"); },
   desafioGiro() { return desafioLocal("entrar", "giro"); },
   async enviar(para, { descritores, consentimento }) {
     if (!consentimento) return { ok: false, erro: "Marque o consentimento do termo para usar o rosto." };
+    if (!descritores?.length) return { ok: false, erro: "Não consegui uma leitura boa do rosto. Tente de novo." };
     const media = faceMedia(descritores);
-    const indice = conta?.rosto ? [{ conta: conta.id, vetor: conta.rosto.descritor }] : [];
-    if (para === "entrar") {
-      if (!conta?.rosto) {
-        // Sem cadastro: a leitura pode virar o cadastro (fluxo pendente, como no Enxame).
-        const token = uid(18);
-        PENDENTES.set(token, { vetor: media, criado: Date.now() });
-        return { ok: false, status: 404, naoReconhecido: true, podeCadastrar: true, pendente: token, validoPor: 600 };
-      }
-      const dec = decidirLocal(indice, media);
-      if (dec.resultado === "aceito") return { ok: true, nota: dec.nota };
-      // Mesma mensagem para "nota baixa" e "ambíguo": não revela qual foi.
-      return { ok: false, status: 404, naoReconhecido: true, erro: "Não reconheci seu rosto. Tente de novo com luz de frente, sozinho na imagem, ou use o e-mail." };
+    descritores.forEach((d) => d.fill(0));
+    // O cadastro guardado está cifrado: abre só aqui, na hora de comparar, e é zerado em seguida.
+    let guardado = rostoLocalValido(conta?.rosto) ? await decifrarRosto(conta.rosto, conta.id) : null;
+    if (conta?.rosto && !guardado) {
+      // Não decifra (a chave sumiu com a limpeza do navegador, ou o cadastro é de formato antigo):
+      // o cadastro não serve mais. Sai daqui e a leitura segue como de quem não tem cadastro.
+      conta.rosto = null; conta.rostoRevincular = true; salvarConta(conta);
     }
-    if (!conta) return { ok: false, erro: "Abra sua conta antes de cadastrar o rosto." };
-    if (conta.rosto) return { ok: false, status: 409, erro: "Esta conta já tem um rosto cadastrado. Para trocar, apague o cadastro atual antes." };
-    conta.rosto = { descritor: media, modelo: "face-api-128", termoVersao: ROSTO.TERMO_VERSAO, consentimentoEm: new Date().toISOString() };
-    salvarConta(conta);
-    return { ok: true };
+    try {
+      if (para === "entrar") {
+        if (!guardado) {
+          // Sem cadastro: a leitura pode virar o cadastro (fluxo pendente, como no Enxame).
+          const token = uid(18);
+          PENDENTES.set(token, { vetor: media, criado: Date.now() });
+          return { ok: false, status: 404, naoReconhecido: true, podeCadastrar: true, pendente: token, validoPor: 600 };
+        }
+        const dec = decidirLocal([{ conta: conta.id, vetor: guardado }], media);
+        media.fill(0);
+        if (dec.resultado === "aceito") return { ok: true, nota: dec.nota };
+        // Mesma mensagem para "nota baixa" e "ambíguo": não revela qual foi.
+        return { ok: false, status: 404, naoReconhecido: true, erro: "Não reconheci seu rosto. Tente de novo com luz de frente, sozinho na imagem, ou use o e-mail." };
+      }
+      if (!conta) { media.fill(0); return { ok: false, erro: "Abra sua conta antes de cadastrar o rosto." }; }
+      if (guardado) { media.fill(0); return { ok: false, status: 409, erro: "Esta conta já tem um rosto cadastrado. Para trocar, apague o cadastro atual antes." }; }
+      return await gravarRostoLocal(media);
+    } finally { guardado?.fill(0); }
   },
   async cadastrarPendente(token) {
     const p = PENDENTES.get(token); PENDENTES.delete(token);
     if (!p || Date.now() - p.criado > 600_000) { if (p) p.vetor.fill(0); return { ok: false, status: 410, expirou: true, erro: "A leitura do seu rosto expirou. Olhe para a câmera de novo para cadastrar." }; }
     if (!conta) conta = novaConta(null);
-    if (conta.rosto) { p.vetor.fill(0); return { ok: false, status: 409, erro: "Esta conta já tem um rosto cadastrado. Para trocar, apague o cadastro atual antes." }; }
-    conta.rosto = { descritor: Array.from(p.vetor), modelo: "face-api-128", termoVersao: ROSTO.TERMO_VERSAO, consentimentoEm: new Date().toISOString() };
-    p.vetor.fill(0);
-    salvarConta(conta);
-    return { ok: true };
+    if (rostoLocalValido(conta.rosto)) { p.vetor.fill(0); return { ok: false, status: 409, erro: "Esta conta já tem um rosto cadastrado. Para trocar, apague o cadastro atual antes." }; }
+    return gravarRostoLocal(p.vetor);
   },
   descartarPendente(token) { const p = PENDENTES.get(token); if (p) { p.vetor.fill(0); PENDENTES.delete(token); } },
-  async apagar() { if (conta?.rosto) { conta.rosto = null; salvarConta(conta); } return { ok: true }; },
+  async apagar() {
+    if (conta?.rosto) { conta.rosto = null; delete conta.rostoRevincular; salvarConta(conta); }
+    await apagarChaveRosto();
+    try { localStorage.removeItem(CHAVE_AUTORIZOU); } catch {}
+    return { ok: true };
+  },
 };
+/** Grava o embedding cifrado na conta e zera o vetor em claro, dê certo ou não. */
+async function gravarRostoLocal(vetor) {
+  try {
+    const cifrado = await cifrarRosto(vetor, conta.id);
+    conta.rosto = { ...cifrado, modelo: ROSTO.MODELO_LOCAL, termoVersao: ROSTO.TERMO_VERSAO, consentimentoEm: new Date().toISOString() };
+    delete conta.rostoRevincular;
+    salvarConta(conta);
+    return { ok: true };
+  } catch (e) {
+    console.warn("rosto: não consegui cifrar o cadastro", e);
+    return { ok: false, erro: "Este navegador não deixou guardar o rosto com segurança (modo anônimo ou armazenamento bloqueado). Use o e-mail." };
+  } finally { vetor.fill(0); }
+}
 
 const servicoRemoto = {
   _base() { return API_BASE.replace(/\/+$/, ""); },
@@ -1274,13 +1432,16 @@ function oferecerVinculo() {
   encerrarRosto(); descartarPendente();
   $("#faceBox").hidden = false; $("#emailBox").hidden = true;
   const marca = h("input", { type: "checkbox", id: "rosto-ok" });
-  const seguir = h("button", { type: "submit", class: "btn primary", disabled: true }, "Vincular com 1 foto");
+  const seguir = h("button", { type: "submit", class: "btn primary", disabled: true }, "Vincular meu rosto");
   marca.addEventListener("change", () => (seguir.disabled = !marca.checked));
   const form = h("form", { class: "rosto-consent", onsubmit: (ev) => { ev.preventDefault(); if (marca.checked) capturar("cadastrar"); } },
     h("h3", {}, "Vincular meu rosto aqui"),
-    h("p", {}, "Você entrou com o e-mail. Quer vincular seu rosto aqui? Depois, basta olhar para a câmera para entrar. É 1 foto só."),
+    conta?.rostoRevincular
+      ? h("p", { class: "msg" }, "Melhoramos o reconhecimento do rosto e o cadastro antigo foi apagado. Vincule de novo para continuar entrando só olhando para a câmera.")
+      : null,
+    h("p", {}, "Você entrou com o e-mail. Quer vincular seu rosto aqui? Depois, basta olhar para a câmera para entrar. Leva uns 2 segundos."),
     h("label", { class: "rosto-marca", for: "rosto-ok" }, marca, " Tenho 18 anos ou mais, li a política e autorizo o tratamento do meu rosto (dado biométrico) para esta finalidade."),
-    h("p", { class: "muted small" }, "O rosto fica só neste navegador."),
+    h("p", { class: "muted small" }, "O rosto fica só neste navegador, cifrado. Nenhuma imagem é guardada."),
     seguir,
     h("p", { class: "rosto-alternativa" }, h("button", { type: "button", class: "linklike", onclick: () => { fecharFace(); entrar(); } }, "Agora não — ir para o jogo")),
   );
@@ -1307,15 +1468,18 @@ function pintarComoFunciona(para) {
   const e = FACE.estado || {};
   const passo = (titulo, texto, ativo) => h("li", { class: ativo ? "atual" : null }, h("b", {}, titulo), h("span", {}, texto));
   const como = h("ol", { class: "rosto-como" },
-    passo("Olhe para a câmera", "1 foto só, com luz de frente.", true),
+    passo("Olhe para a câmera", "Uns 2 segundos, sozinho e com luz de frente.", true),
     passo("Já cadastrou?", "Você entra na sua conta, com os passes, sem senha nem código.", false),
-    passo("Primeira vez?", "Mostramos o termo e, se aceitar, o rosto fica neste navegador. Em outro aparelho, entre com o e-mail e vincule lá com 1 foto.", false),
+    passo("Primeira vez?", "Mostramos o termo e, se aceitar, o rosto fica cifrado neste navegador. Em outro aparelho, entre com o e-mail e vincule o rosto lá.", false),
   );
   $("#faceFlow").replaceChildren(
     cabecalhoFace("Entrar com o rosto"),
     ...(e.demo ? [h("p", { class: "rosto-demo" }, "Demonstração — análise local (sem servidor): conta e rosto ficam só neste navegador.")] : []),
+    e.revincular && !e.cadastrado
+      ? h("p", { class: "msg" }, "Melhoramos o reconhecimento do rosto e o cadastro antigo foi apagado. Olhe para a câmera para cadastrar de novo.")
+      : null,
     e.cadastrado
-      ? h("p", { class: "msg ok" }, "Seu rosto está cadastrado neste navegador. Em outro aparelho, entre com o e-mail e vincule lá com 1 foto.")
+      ? h("p", { class: "msg ok" }, "Seu rosto está cadastrado neste navegador. Em outro aparelho, entre com o e-mail e vincule o rosto lá.")
       : como,
     h("div", { class: "rosto-botoes rosto-botoes-grandes" },
       h("button", { type: "button", class: "btn primary", onclick: () => pintarConsentimento(para) }, "Entrar com o rosto")),
@@ -1461,24 +1625,33 @@ async function capturar(para, desafioDado) {
 
   if (passivo) {
     instrucao.textContent = "Olhe para a câmera";
-    const total = MS_PASSIVO.aquecer;
-    barra.firstChild.style.transition = `width ${total}ms linear`;
-    barra.offsetWidth;
-    barra.firstChild.style.width = "100%";
-    await espera(MS_PASSIVO.aquecer);
-    // 1 foto só. Se não gerar um descritor usável, tenta mais uma vez na mesma sessão;
-    // se ainda assim não achar rosto, o fallback é o desafio com movimento (giro).
-    for (let tentativa = 0; tentativa < 2 && !meu.cancelado; tentativa++) {
-      if (tentativa) await espera(600);
-      frames.push(quadro(video));
-      if (!API_BASE) {
-        const d = await descritorDe(video);
-        if (d) { descritores.push(d); break; }
-      } else break;
-    }
-    if (!API_BASE && descritores.length === 0) {
-      encerrarRosto();
-      return pintarErro(para, "Não achei um rosto na imagem. Luz de frente, sozinho na imagem — ou vire a cabeça para verificar.", { giro: servicoGiro() });
+    if (!API_BASE) {
+      // Lê até juntar amostras boas, dizendo ao vivo o que corrigir (luz, distância, de frente,
+      // sozinho). A barra anda com as amostras aceitas, não com o relógio.
+      barra.firstChild.style.transition = "width 200ms linear";
+      barra.firstChild.style.width = "0%";
+      const r = await lerRosto(video, meu, (texto, progresso) => {
+        instrucao.textContent = texto;
+        barra.firstChild.style.width = `${Math.round(progresso * 100)}%`;
+      });
+      if (!r) return; // cancelada
+      if (r.erro) {
+        encerrarRosto();
+        return pintarErro(para, `${r.erro} Tente de novo — ou vire a cabeça para verificar.`, { giro: servicoGiro() });
+      }
+      descritores.push(r.media);
+    } else {
+      // O servidor manda N passos "frente" e exige exatamente N fotos (framesValidos). Antes o
+      // cliente mandava 1 só e toda entrada passiva voltava 400 "Fotos inválidas".
+      const total = MS_PASSIVO.aquecer + desafio.passos.length * 350;
+      barra.firstChild.style.transition = `width ${total}ms linear`;
+      barra.offsetWidth;
+      barra.firstChild.style.width = "100%";
+      await espera(MS_PASSIVO.aquecer);
+      for (let i = 0; i < desafio.passos.length && !meu.cancelado; i++) {
+        if (i) await espera(350);
+        frames.push(quadro(video));
+      }
     }
   } else {
     for (const [i, passo] of desafio.passos.entries()) {
@@ -1513,10 +1686,11 @@ async function capturar(para, desafioDado) {
           return pintarErro(para, `Não vi a cabeça virar para a ${passo === "esquerda" ? "esquerda" : "direita"}. Tente de novo, virando um pouco mais.`);
         }
       }
-      frames.push(quadro(video));
+      // Sem backend, nenhum quadro precisa sair do vídeo: só o descritor, calculado aqui.
+      if (API_BASE) frames.push(quadro(video));
       if ((passo === "frente" || passo === "abertos") && !API_BASE) {
         const d = await descritorDe(video);
-        if (!d) { encerrarRosto(); return pintarErro(para, "Não achei um rosto na imagem. Luz de frente, sozinho na imagem, e tente de novo."); }
+        if (!d) { encerrarRosto(); return pintarErro(para, "Não achei um rosto bom na imagem: sozinho, de frente, perto e com luz. Tente de novo."); }
         descritores.push(d);
       }
       passosUl.children[i]?.classList.replace("atual", "feito");
@@ -1578,7 +1752,7 @@ async function capturar(para, desafioDado) {
 function pintarCadastrado() {
   $("#faceFlow").replaceChildren(
     cabecalhoFace("Rosto cadastrado"),
-    h("p", { class: "msg ok" }, "Pronto. Neste navegador, basta olhar para a câmera para entrar. Em outro aparelho, entre com o e-mail e vincule o rosto lá com 1 foto."),
+    h("p", { class: "msg ok" }, "Pronto. Neste navegador, basta olhar para a câmera para entrar. Em outro aparelho, entre com o e-mail e vincule o rosto lá."),
     h("p", { class: "muted small" }, "Para excluir o cadastro, use \"Apagar meu rosto\" na tela de entrada."),
     h("button", { type: "button", class: "btn primary", onclick: () => { fecharFace(); entrar(); } }, "Fechar"),
   );
@@ -1671,7 +1845,10 @@ function atualizarBotaoFace() {
     if (st) { st.hidden = false; st.textContent = "Rosto cadastrado ✓"; }
   } else {
     b.textContent = "Entrar com o rosto";
-    if (st) st.hidden = true;
+    if (st) {
+      st.hidden = !conta?.rostoRevincular;
+      st.textContent = "Reconhecimento atualizado: vincule o rosto de novo.";
+    }
   }
 }
 
@@ -1679,6 +1856,17 @@ $("#btnFace").onclick = () => abrirFace("entrar");
 const _bv0 = $("#btnVincular");
 if (_bv0) _bv0.onclick = () => { FACE.deMenu = true; show("#screen-login"); abrirFace("cadastrar"); };
 $("#btnSair").onclick = () => { encerrarRosto(); descartarPendente(); $("#accountBadge").hidden = true; show("#screen-login"); tentarEntrarAutomatico(); };
+
+/* ---------------- código aberto: de onde veio este jogo ---------------- */
+const _origem = $("#origemDialog");
+$("#btnOrigem").onclick = () => _origem.showModal();
+// Clique fora da caixa (no fundo escuro) também fecha.
+_origem.addEventListener("click", (ev) => {
+  if (ev.target !== _origem) return;
+  const r = _origem.getBoundingClientRect();
+  const dentro = ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
+  if (!dentro) _origem.close();
+});
 
 /* ---------------- init ---------------- */
 atualizarBotaoFace();
