@@ -358,6 +358,49 @@ table.sens tr.hl td { background: #173A6B; font-weight: 700; }
   .heat span, .estrelas span { animation: none; }
   .mapa-fases li.atual i, .carta.atual, .toast, .fala-in, #fundadora.comemora, .confete, .shake { animation: none; }
   #investidor, #fundadora, .xp-bar i, .cena .sobr-e, .cena .sobr-d { transition: none; }
+  .gv * { transition: none !important; }
+}
+
+/* Glossário didático: subtítulo, "pense assim" e gráfico animado (gloss-vis.js) */
+.gloss-sheet { max-height: 88vh; overflow-y: auto; overscroll-behavior: contain; }
+.gloss-sheet h3 { margin-bottom: 2px; }
+.gloss-sub { margin: 0 0 12px; color: var(--blue-light); font-weight: 600; }
+.gloss-def { font-size: 17px; line-height: 1.5; margin: 0 0 12px; }
+.gloss-pense { margin: 0 0 12px; color: var(--ink-dim); line-height: 1.55; }
+.gloss-pense b { color: var(--ink); }
+.gloss-sub-inline { color: var(--slate); font-weight: 400; font-size: 14px; margin-left: 6px; }
+.gloss-acoes { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+.gloss-vis { margin: 4px 0 12px; padding: 12px 10px 8px; border-radius: 12px; background: var(--navy); border: 1px solid var(--line); }
+.gloss-item .gloss-vis, .gloss-item .gloss-pense { margin-left: 14px; margin-right: 14px; }
+.gloss-item .gloss-pense { padding: 0; }
+.gv svg { display: block; width: 100%; max-width: 520px; height: auto; margin: 0 auto; overflow: visible; font-family: inherit; }
+.gv-cap { margin: 8px 2px 0; font-size: 14px; color: var(--ink-dim); line-height: 1.45; }
+.gv { --gv-e: cubic-bezier(.22, 1, .36, 1); }
+.gv-g, .gv-gd, .gv-s, .gv-w { transform-box: fill-box; transition: transform .8s var(--gv-e) var(--d, 0s); }
+.gv-g { transform-origin: 50% 100%; transform: scaleY(0); }
+.gv-gd { transform-origin: 50% 0; transform: scaleY(0); }
+.gv-s { transform-origin: 50% 100%; transform: scaleY(1); }
+.gv-s.gv-lento { transition-duration: 2.4s; }
+.gv-w { transform-origin: 0 50%; transform: scaleX(0); }
+.gv-f { opacity: 0; transition: opacity .5s ease var(--d, 0s); }
+.gv-p { fill: none; stroke-width: 22; stroke-dasharray: 0 100; transition: stroke-dasharray .8s var(--gv-e) var(--d, 0s); }
+.gv-l { stroke-dasharray: 100; stroke-dashoffset: 100; transition: stroke-dashoffset 1.4s var(--gv-e) var(--d, 0s); }
+.gv-m { transition: transform 1.2s var(--gv-e) var(--d, 0s); }
+.gv-fantasma { fill: none; stroke: var(--slate); stroke-dasharray: 4 3; }
+.gv-tracejada { stroke: var(--warn); stroke-dasharray: 5 4; }
+.on .gv-g, .on .gv-gd, .on .gv-w { transform: none; }
+.on .gv-s { transform: scaleY(var(--k)); }
+.on .gv-f { opacity: 1; }
+.on .gv-p { stroke-dasharray: var(--p) 100; }
+.on .gv-l { stroke-dashoffset: 0; }
+.on .gv-m { transform: translate(var(--dx, 0), var(--dy, 0)); }
+@media (prefers-reduced-motion: reduce) {
+  .gv-g, .gv-gd, .gv-w { transform: none; }
+  .gv-f { opacity: 1; }
+  .gv-s { transform: scaleY(var(--k)); }
+  .gv-p { stroke-dasharray: var(--p) 100; }
+  .gv-l { stroke-dashoffset: 0; }
+  .gv-m { transform: translate(var(--dx, 0), var(--dy, 0)); }
 }
 @media (max-width: 420px) {
   .fim-grid { grid-template-columns: 1fr; }
@@ -483,3 +526,4 @@ a.btn { display: inline-flex; align-items: center; justify-content: center; text
 
 .entrada-acao .msg:empty, .fim-cta .msg:empty { margin: 0; min-height: 0; padding: 0; }
 .rosto-termo-dobra summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--blue-light); font-weight: 600; }
+.gloss-item .gv-cap { padding: 0; }

@@ -759,61 +759,85 @@ const BERKUS = [
    números da Vetta. O "?" ao lado de cada termo abre a explicação na hora; a tela
    Glossário (menu) lista todos. Os gráficos são SVG leve, sem biblioteca, animados
    com CSS transitions / requestAnimationFrame. */
+/* Escrito para quem nunca ouviu falar do termo: def = em uma frase, sem sigla; pense = uma
+   comparação do dia a dia; ex = o número na Vetta. Cada termo tem um gráfico animado em
+   gloss-vis.js (visGloss), que roda ao abrir e com "Ver de novo". */
 const GLOSSARIO = {
-  valuation: { nome: "Valuation", def: "O valor atribuído à empresa numa negociação. Não é um preço de tabela: é o que as duas partes aceitam depois de argumentar com método.", ex: "A âncora do investidor é R$ 4 mi; a faixa justa da Vetta é R$ 6–7,5 mi." },
-  premoney: { nome: "Pré-money", def: "O valor da empresa antes do dinheiro novo entrar. O investimento é somado depois, para formar o post-money.", ex: "Se fechar a R$ 7 mi pré-money, os R$ 1,5 mi compram 17,6% da Vetta." },
-  postmoney: { nome: "Post-money", def: "Pré-money + investimento. É o valor da empresa no minuto seguinte ao fechamento da rodada.", ex: "R$ 7 mi + R$ 1,5 mi = R$ 8,5 mi post-money." },
-  arr: { nome: "ARR — Receita recorrente anualizada", def: "Quanto a empresa fatura por ano com assinaturas, se o mês atual se repetisse por 12 meses. É o MRR × 12.", ex: "MRR de R$ 100 mil × 12 = ARR de R$ 1,2 mi." },
-  mrr: { nome: "MRR — Receita recorrente mensal", def: "O que entra todo mês com assinaturas, sem contar vendas avulsas. É a base para medir crescimento.", ex: "A Vetta fatura R$ 100 mil por mês com as clínicas assinantes." },
-  dcf: { nome: "DCF — Fluxo de caixa descontado", def: "O valor da empresa é o presente dos lucros futuros. Cada ano projetado é trazido para hoje com uma taxa de desconto (o WACC): quanto maior o risco, menor o valor presente.", ex: "Com WACC 25% e crescimento terminal de 3%, o equity da Vetta fica em ~R$ 5,4 mi." },
-  wacc: { nome: "WACC — Taxa de desconto", def: "O “preço do risco”. Resume o retorno que um investidor exige para apostar numa empresa como a sua. WACC alto = futuro vale menos hoje.", ex: "No DCF da Vetta, o equity vai de R$ 10,4 mi (WACC 18%) a R$ 3,0 mi (WACC 35%) — com as mesmas projeções." },
-  g: { nome: "Crescimento terminal (g)", def: "Quanto o fluxo de caixa cresce para sempre depois do ano 5. Como ele vale para sempre, um pontinho a mais muda muito o valor terminal — e o valuation inteiro.", ex: "No DCF da Vetta (WACC 25%), subir o g de 3% para 5% soma R$ 420 mil ao equity." },
-  fcf: { nome: "Fluxo de caixa livre (FCF)", def: "O dinheiro que sobra depois de pagar a operação e os investimentos do ano. É o que o DCF desconta.", ex: "Na Vetta: A1 −R$ 290 mil (ainda queima), A5 R$ 2,28 mi." },
-  ebitda: { nome: "EBITDA", def: "Lucro antes de juros, impostos, depreciação e amortização. Mede se a operação, por si só, dá lucro — sem a distorção de dívidas e contabilidade.", ex: "A Vetta sai de −10% no ano 1 para 28% no ano 5: a operação vira lucro." },
-  multiplo: { nome: "Múltiplo EV/Receita", def: "Quantas vezes a receita anual a empresa vale. Você multiplica o ARR pelo múltiplo mediano de empresas parecidas com a sua.", ex: "Mediana 5,5x × ARR R$ 1,2 mi = R$ 6,6 mi para a Vetta." },
-  berkus: { nome: "Método Berkus", def: "Para empresa pré-receita: valora 5 fatores (ideia, protótipo, time, relacionamentos e tração), cada um com teto de R$ 500 mil. Total máximo: R$ 2,5 mi.", ex: "O módulo de agendamento com IA da Vetta ainda não fatura — é o Berkus que valora ele, não o DCF." },
-  captable: { nome: "Cap table", def: "A tabela de sócios: quem tem quanto da empresa. Cada rodada muda a tabela — quem entra, dilui quem já estava.", ex: "Hoje: fundadoras 85%, anjo 15%. Depois da rodada, o investidor entra com a fatia dele." },
-  diluicao: { nome: "Diluição", def: "A fatia que os sócios antigos perdem quando entra dinheiro novo. Diluição = investimento ÷ post-money.", ex: "A R$ 4 mi pré-money, R$ 1,5 mi = 27,3% da Vetta. A R$ 7 mi, só 17,6%." },
-  burn: { nome: "Burn (queima de caixa)", def: "Quanto a empresa gasta a mais do que ganha por mês. Burn alto encurta o runway — e enfraquece você na mesa.", ex: "A Vetta queima R$ 90 mil por mês." },
-  runway: { nome: "Runway", def: "Quantos meses de caixa restam no ritmo atual. É caixa ÷ burn. Investidor bom exige runway pós-rodada acima de 18 meses.", ex: "R$ 540 mil ÷ R$ 90 mil = 6 meses. Com o aporte, ~23 meses." },
-  margem: { nome: "Margem bruta", def: "Do que entra de receita, quanto sobra depois do custo direto de entregar o serviço. Margem alta = cada cliente novo paga a conta mais rápido.", ex: "75%: de cada R$ 100 de assinatura, R$ 75 sobram para o resto da empresa." },
-  seed: { nome: "Rodada seed", def: "A primeira rodada “de verdade” de venture capital, depois da validação inicial. Serve para acelerar o que já funciona.", ex: "A rodada da Vetta: R$ 1,5 mi para escalar o SaaS e lançar o módulo de IA." },
-  anjo: { nome: "Investidor-anjo", def: "Pessoa física que investe no começo, antes dos fundos, apostando no time e na ideia. Geralmente entra com cheques menores e ajuda com contatos.", ex: "O anjo da Vetta tem 15% e entrou antes da seed." },
-  ancoragem: { nome: "Ancoragem", def: "Viés da negociação: o primeiro número da mesa puxa o acordo para o seu lado. Quem ancora primeiro, manda — a não ser que o outro reancore com método.", ex: "O investidor abriu em R$ 4 mi. Aceitar de cara é perder a negociação no primeiro minuto." },
-  termsheet: { nome: "Term sheet", def: "O documento com os termos da rodada: quanto entra, a que valuation, quantos % e em que condições. É o que você assina no fim.", ex: "Na rodada 5, você fecha o term sheet da Vetta — ou sai da mesa." },
-  equity: { nome: "Equity (valor para os sócios)", def: "O valor da empresa para quem é dono dela: valor da operação (EV) + caixa − dívidas. É o número que o DCF devolve no fim.", ex: "No DCF base, EV R$ 4,89 mi + R$ 540 mil de caixa = equity R$ 5,43 mi." },
+  valuation: { nome: "Valuation", sub: "Quanto a empresa vale", def: "É o preço que se combina para a empresa inteira numa negociação.", pense: "Como na venda de um apartamento: não existe preço de tabela. Cada lado chega com um número e com argumentos (metro quadrado, bairro, vizinhos parecidos) até os dois toparem.", ex: "O investidor começou em R$ 4 mi. Com bons argumentos, a Vetta vale entre R$ 6 e 7,5 mi." },
+  premoney: { nome: "Pré-money", sub: "O valor antes do dinheiro entrar", def: "Quanto a empresa vale um minuto antes de o investidor colocar dinheiro nela.", pense: "Uma pizza vale R$ 70. Alguém traz R$ 15 de recheio extra e a pizza passa a valer R$ 85. Os R$ 70 do começo são o pré-money.", ex: "Fechando a R$ 7 mi pré-money, os R$ 1,5 mi do investidor compram 17,6% da Vetta." },
+  postmoney: { nome: "Post-money", sub: "O valor logo depois do dinheiro entrar", def: "É o pré-money somado ao dinheiro novo.", pense: "Na mesma pizza: R$ 70 + R$ 15 = R$ 85. Quem trouxe os R$ 15 fica com 15 de 85 partes da pizza.", ex: "R$ 7 mi + R$ 1,5 mi = R$ 8,5 mi. O investidor fica com 1,5 de 8,5, ou seja, 17,6%." },
+  arr: { nome: "ARR", sub: "Receita recorrente por ano", def: "Quanto a empresa fatura em um ano só com assinaturas, se todo mês fosse igual a este.", pense: "Numa academia: some as mensalidades de um mês e multiplique por 12.", ex: "R$ 100 mil por mês × 12 meses = R$ 1,2 mi por ano." },
+  mrr: { nome: "MRR", sub: "Receita recorrente por mês", def: "O que entra todo mês com assinaturas, contando só o que se repete.", pense: "É a soma das mensalidades da academia num mês. A garrafinha vendida uma vez no balcão não entra.", ex: "As clínicas assinantes pagam R$ 100 mil por mês à Vetta." },
+  dcf: { nome: "DCF", sub: "Fluxo de caixa descontado", def: "Calcula o valor da empresa somando o dinheiro que ela vai gerar nos próximos anos, convertido para quanto ele vale hoje.", pense: "R$ 100 prometidos para daqui a 5 anos valem menos que R$ 100 na sua mão agora: pode atrasar, pode não vir, e você poderia ter investido. Por isso cada ano futuro encolhe quando é trazido para hoje. O valor da empresa é a soma do que sobra.", ex: "Somando os anos já encolhidos (desconto de 25% ao ano), a Vetta vale cerca de R$ 5,4 mi para os sócios." },
+  wacc: { nome: "WACC", sub: "A taxa de desconto", def: "Diz o quanto o dinheiro futuro encolhe por ano. Quanto mais arriscada a empresa, maior a taxa e menor o valor hoje.", pense: "Você emprestaria para um amigo confiável a juros baixos e para um desconhecido a juros bem maiores. Uma startup pequena é o desconhecido.", ex: "Com as mesmas projeções, a Vetta vale R$ 10,4 mi a 18% ao ano e só R$ 3,0 mi a 35%." },
+  g: { nome: "Crescimento terminal (g)", sub: "Quanto ela cresce depois do ano 5", def: "Quanto a empresa continua crescendo por ano, para sempre, depois do último ano que a planilha projeta.", pense: "Funciona como juros compostos: como vale para sempre, uma diferença pequena no percentual vira uma diferença grande no total.", ex: "Subir de 3% para 5% ao ano soma R$ 420 mil ao valor da Vetta." },
+  fcf: { nome: "Fluxo de caixa livre", sub: "O dinheiro que sobra no ano", def: "O que sobra no caixa no fim do ano, depois de pagar tudo: salários, servidores, impostos e investimentos.", pense: "É o que sobra do salário depois de pagar as contas do mês, inclusive a parcela do notebook novo. Se faltou dinheiro, o número é negativo.", ex: "No ano 1 a Vetta ainda gasta mais do que ganha (faltam R$ 290 mil). No ano 5 sobram R$ 2,28 mi." },
+  ebitda: { nome: "EBITDA", sub: "O lucro da operação", def: "Mostra se o negócio em si dá lucro, antes de juros, impostos e ajustes contábeis.", pense: "Numa padaria: o que entra com pão menos farinha, salários e aluguel. Não conta o juro do empréstimo nem o desgaste do forno.", ex: "A Vetta sai de −10% (prejuízo) no ano 1 para 28% de lucro da operação no ano 5." },
+  multiplo: { nome: "Múltiplo", sub: "Quantas vezes a receita", def: "Estima o valor olhando quanto empresas parecidas valem em relação ao que faturam por ano.", pense: "Como avaliar um apartamento pelo preço do metro quadrado dos vizinhos. Só funciona se os vizinhos forem parecidos: mesmo bairro, mesmo tamanho.", ex: "Empresas parecidas com a Vetta valem 5,5 vezes a receita anual: 5,5 × R$ 1,2 mi = R$ 6,6 mi." },
+  berkus: { nome: "Método Berkus", sub: "O valor do que ainda não vende", def: "Para algo que ainda não fatura: dá valor a 5 pontos fortes, cada um com teto de R$ 500 mil.", pense: "Uma ficha com 5 quesitos: ideia, protótipo, time, parcerias e primeiros clientes. Nenhum quesito passa da nota máxima, por mais que você goste dele.", ex: "O módulo de agendamento com IA da Vetta ainda não fatura. Somando os 5 quesitos, ele vale no máximo R$ 2,5 mi." },
+  captable: { nome: "Cap table", sub: "A tabela de sócios", def: "A lista de quem é dono de quanto da empresa.", pense: "Uma pizza com o nome do dono em cada fatia. Quando alguém novo entra, a pizza é refatiada: as fatias antigas ficam menores, mas a pizza ficou maior.", ex: "Hoje: fundadoras 85%, anjo 15%. Depois da rodada a R$ 7 mi: fundadoras 70%, anjo 12,4%, investidor 17,6%." },
+  diluicao: { nome: "Diluição", sub: "A fatia que você entrega", def: "Quanto da empresa os sócios antigos cedem quando entra dinheiro novo.", pense: "Quanto mais barata você avalia a pizza, maior a fatia que o investidor leva pelo mesmo dinheiro.", ex: "Pelos mesmos R$ 1,5 mi: a R$ 4 mi pré-money você entrega 27,3%; a R$ 7 mi, só 17,6%." },
+  burn: { nome: "Burn", sub: "A queima de caixa por mês", def: "Quanto a empresa gasta a mais do que ganha, todo mês.", pense: "Uma caixa d'água com o vazamento maior que a torneira: o nível desce um pouco todo mês.", ex: "A Vetta queima R$ 90 mil por mês." },
+  runway: { nome: "Runway", sub: "Meses até o dinheiro acabar", def: "Quantos meses a empresa aguenta no ritmo atual antes de o caixa zerar.", pense: "É a pista do avião: quanto mais pista, mais tempo para decolar. A conta é o dinheiro em caixa dividido pelo que se queima por mês.", ex: "R$ 540 mil ÷ R$ 90 mil = 6 meses. Com o dinheiro da rodada, cerca de 23 meses." },
+  margem: { nome: "Margem bruta", sub: "O que sobra de cada venda", def: "De cada real que entra, quanto sobra depois do custo direto de entregar o produto.", pense: "Num café: o cafezinho custa R$ 1 para fazer e sai por R$ 4. Sobram R$ 3, ou 75%, para pagar o resto da loja.", ex: "75%: de cada R$ 100 de assinatura, sobram R$ 75 para a Vetta." },
+  seed: { nome: "Rodada seed", sub: "A primeira rodada com fundos", def: "O primeiro investimento grande de um fundo, quando a empresa já mostrou que funciona.", pense: "Seed é semente: já se sabe que a planta pega. Agora o dinheiro é para crescer rápido.", ex: "A Vetta busca R$ 1,5 mi para crescer e lançar o módulo de IA." },
+  anjo: { nome: "Investidor-anjo", sub: "Quem aposta bem no começo", def: "Uma pessoa que investe o próprio dinheiro bem no início, antes dos fundos.", pense: "É quem acredita no time quando quase nada está pronto. Costuma ajudar também com contatos e conselhos.", ex: "O anjo da Vetta tem 15% e entrou antes desta rodada." },
+  ancoragem: { nome: "Ancoragem", sub: "O peso do primeiro número", def: "O primeiro número dito na mesa puxa a negociação inteira para perto dele.", pense: "Na feira, o vendedor diz R$ 100. Você pechincha até R$ 80 e sai achando que ganhou, mesmo que valesse R$ 50. Os R$ 100 viraram a âncora.", ex: "O investidor abriu em R$ 4 mi. Aceitar de cara é negociar dentro do preço dele." },
+  termsheet: { nome: "Term sheet", sub: "O resumo do acordo", def: "O documento com as condições principais da rodada: quanto entra, por quanto e quantos por cento.", pense: "É como o sinal na compra de um carro: fecha o combinado antes do contrato final.", ex: "Na rodada 5 você assina, ou não, o term sheet da Vetta." },
+  equity: { nome: "Equity", sub: "O valor para os sócios", def: "Quanto a empresa vale para quem é dono: o valor do negócio, mais o dinheiro em caixa, menos as dívidas.", pense: "Uma casa de R$ 500 mil com R$ 200 mil de financiamento: o que é seu de verdade são R$ 300 mil.", ex: "Negócio R$ 4,89 mi + caixa R$ 540 mil − dívida zero = R$ 5,43 mi." },
 };
 function glossBtn(chave) {
   const g = GLOSSARIO[chave];
-  const rotulo = g ? g.nome.split(" — ")[0] : chave;
+  const rotulo = g ? g.nome : chave;
   return `<button type="button" class="gq" data-g="${chave}" aria-label="O que é ${rotulo}?">?</button>`;
 }
+/* Desenha o gráfico do termo em el; gloss-vis.js pode faltar (cache antigo): aí só some o quadro. */
+function desenharVis(chave, el) {
+  if (!el) return;
+  if (typeof window.visGloss === "function" && window.visGloss(chave, el)) { el.hidden = false; return; }
+  el.hidden = true;
+}
+let glossAtual = null;
 function abrirGloss(chave) {
   const g = GLOSSARIO[chave];
   if (!g) return;
+  glossAtual = chave;
   medir("glossario", { termo: chave });
   $("#glossTitle").textContent = g.nome;
+  $("#glossSub").textContent = g.sub || "";
   $("#glossDef").textContent = g.def;
+  $("#glossPense").innerHTML = g.pense ? `<b>Pense assim:</b> ${g.pense}` : "";
+  $("#glossPense").hidden = !g.pense;
   $("#glossEx").innerHTML = `<b>Na Vetta:</b> ${g.ex}`;
   $("#glossBackdrop").hidden = false;
   $("#glossSheet").hidden = false;
+  $("#glossSheet").scrollTop = 0;
+  desenharVis(chave, $("#glossVis"));
+  $("#glossReplay").hidden = $("#glossVis").hidden;
   $("#glossClose").focus();
 }
 function fecharGloss() {
   $("#glossBackdrop").hidden = true;
   $("#glossSheet").hidden = true;
+  glossAtual = null;
 }
 function montarGlossario() {
   $("#glossList").innerHTML = Object.entries(GLOSSARIO).map(([k, g]) => `
-    <details class="gloss-item"><summary>${g.nome}</summary>
+    <details class="gloss-item" data-g="${k}"><summary>${g.nome}${g.sub ? ` <span class="gloss-sub-inline">${g.sub}</span>` : ""}</summary>
     <p>${g.def}</p>
+    ${g.pense ? `<p class="gloss-pense"><b>Pense assim:</b> ${g.pense}</p>` : ""}
+    <div class="gloss-vis" hidden></div>
     <p class="gloss-ex"><b>Na Vetta:</b> ${g.ex}</p></details>`).join("");
+  $("#glossList").querySelectorAll("details").forEach((d) => {
+    d.addEventListener("toggle", () => { if (d.open) desenharVis(d.dataset.g, d.querySelector(".gloss-vis")); });
+  });
 }
 document.addEventListener("click", (ev) => {
   const b = ev.target && ev.target.closest ? ev.target.closest(".gq") : null;
   if (b && b.dataset.g) { ev.preventDefault(); abrirGloss(b.dataset.g); }
 });
 $("#glossClose").onclick = fecharGloss;
+$("#glossReplay").onclick = () => { if (glossAtual) desenharVis(glossAtual, $("#glossVis")); };
 $("#glossBackdrop").onclick = fecharGloss;
 document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") fecharGloss(); });
 

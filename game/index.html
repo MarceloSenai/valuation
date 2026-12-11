@@ -331,13 +331,20 @@
   <div id="glossBackdrop" class="gloss-backdrop" hidden></div>
   <div id="glossSheet" class="gloss-sheet" role="dialog" aria-modal="true" aria-labelledby="glossTitle" hidden>
     <h3 id="glossTitle"></h3>
-    <p id="glossDef"></p>
+    <p id="glossSub" class="gloss-sub"></p>
+    <p id="glossDef" class="gloss-def"></p>
+    <p id="glossPense" class="gloss-pense"></p>
+    <div id="glossVis" class="gloss-vis" hidden></div>
     <p id="glossEx" class="gloss-ex"></p>
-    <button id="glossClose" class="btn primary" type="button">Entendi</button>
+    <div class="gloss-acoes">
+      <button id="glossClose" class="btn primary" type="button">Entendi</button>
+      <button id="glossReplay" class="btn ghost" type="button" hidden>Ver de novo</button>
+    </div>
   </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js" defer></script>
+<script src="gloss-vis.js" defer></script>
 <script src="app.js" defer></script>
 </body>
 </html>
