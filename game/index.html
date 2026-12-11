@@ -319,10 +319,53 @@
 
   <dialog id="origemDialog" class="origem" aria-labelledby="origemTitulo">
     <h3 id="origemTitulo">De onde veio este jogo</h3>
-    <p>O Valuation nasceu de um projeto de código aberto: o <strong>Game-Anything</strong>, do laboratório HKUDS, publicado sob a licença MIT. A ideia dele é transformar qualquer assunto num jogo em que as próprias regras ensinam.</p>
-    <p><strong>O que veio de lá:</strong> o método — esclarecer o tema, aprovar o estilo, construir uma fatia jogável, revisar e verificar — e os seis critérios de qualidade com que o jogo foi avaliado (abre e joga, o novato sabe o que fazer, o visual segue o estilo escolhido, é divertido e justo, as regras do domínio decidem o desfecho, dá para jogar de novo e comparar).</p>
-    <p><strong>O que é nosso:</strong> o tema (DCF, múltiplos, Berkus e a negociação de uma rodada seed), as telas, as regras, o login por rosto e o servidor, escritos pela Quick Solutions AI.</p>
-    <p><strong>E segue aberto:</strong> o código do Valuation também é MIT. Pode ler, copiar, adaptar e usar em aula ou no seu produto; só mantenha o aviso de licença.</p>
+    <p class="origem-lead">Este jogo é a segunda etapa de uma ideia aberta. Alguém publicou um jeito de criar jogos que ensinam; nós usamos esse jeito para ensinar valuation; e o resultado fica aberto para você fazer o mesmo.</p>
+    <svg class="origem-fluxo" viewBox="0 0 320 84" role="img" aria-label="Game-Anything, do laboratório HKUDS, deu origem ao Valuation, da Quick, que pode dar origem ao seu projeto">
+      <line x1="98" y1="42" x2="108" y2="42" pathLength="100" class="gv-l origem-seta" style="--d:.5s"/>
+      <polygon points="113,42 106,37.5 106,46.5" class="gv-f origem-ponta" style="--d:.9s"/>
+      <line x1="208" y1="42" x2="218" y2="42" pathLength="100" class="gv-l origem-seta" style="--d:1.1s"/>
+      <polygon points="223,42 216,37.5 216,46.5" class="gv-f origem-ponta" style="--d:1.5s"/>
+      <g class="gv-f" style="--d:0s"><rect x="4" y="14" width="92" height="56" rx="10" class="origem-no"/>
+        <text x="50" y="38" class="origem-no-t">Game-Anything</text><text x="50" y="55" class="origem-no-s">HKUDS · aberto</text></g>
+      <g class="gv-f" style="--d:.7s"><rect x="114" y="14" width="92" height="56" rx="10" class="origem-no origem-no-nosso"/>
+        <text x="160" y="38" class="origem-no-t">Valuation</text><text x="160" y="55" class="origem-no-s">Quick · aberto</text></g>
+      <g class="gv-f" style="--d:1.3s"><rect x="224" y="14" width="92" height="56" rx="10" class="origem-no origem-no-voce"/>
+        <text x="270" y="38" class="origem-no-t">Seu projeto</text><text x="270" y="55" class="origem-no-s">aula ou produto</text></g>
+    </svg>
+
+    <h4 class="origem-h"><span class="origem-n">1</span> O que veio de lá: o jeito de fazer</h4>
+    <p>O <strong>Game-Anything</strong> transforma qualquer assunto num jogo em que as próprias regras ensinam. Seguimos os quatro passos dele:</p>
+    <ol class="origem-passos">
+      <li style="--d:.2s"><span>Escolher o assunto</span></li>
+      <li style="--d:.5s"><span>Aprovar o visual</span></li>
+      <li style="--d:.8s"><span>Montar um pedaço jogável</span></li>
+      <li style="--d:1.1s"><span>Testar e corrigir</span></li>
+    </ol>
+    <p>E conferimos o jogo pelos seis critérios de qualidade dele:</p>
+    <ul class="origem-checks">
+      <li style="--d:.3s">Abre e já dá para jogar</li>
+      <li style="--d:.45s">Quem nunca viu sabe o que fazer</li>
+      <li style="--d:.6s">O visual segue o estilo escolhido</li>
+      <li style="--d:.75s">É divertido e justo</li>
+      <li style="--d:.9s">As regras do assunto decidem o final</li>
+      <li style="--d:1.05s">Dá para jogar de novo e comparar</li>
+    </ul>
+
+    <h4 class="origem-h"><span class="origem-n">2</span> O que é nosso: o conteúdo</h4>
+    <p>Tudo o que você vê e joga foi escrito pela Quick Solutions AI:</p>
+    <ul class="origem-chips">
+      <li style="--d:.2s">DCF</li><li style="--d:.3s">Múltiplos</li><li style="--d:.4s">Berkus</li>
+      <li style="--d:.5s">A negociação da rodada seed</li><li style="--d:.6s">As telas e as regras</li>
+      <li style="--d:.7s">O login por rosto</li><li style="--d:.8s">O servidor</li>
+    </ul>
+
+    <h4 class="origem-h"><span class="origem-n">3</span> E segue aberto para você</h4>
+    <p>O código do Valuation usa a licença MIT, uma das mais livres que existem.</p>
+    <div class="origem-mit">
+      <div class="origem-pode" style="--d:.2s"><b>Pode</b><span>ler o código</span><span>copiar</span><span>adaptar</span><span>usar em aula ou no seu produto</span></div>
+      <div class="origem-precisa" style="--d:.5s"><b>Só precisa</b><span>manter o aviso de licença junto do código</span></div>
+    </div>
+
     <ul class="origem-links">
       <li><a href="https://github.com/HKUDS/Game-Anything" target="_blank" rel="noopener">Game-Anything no GitHub (HKUDS)</a></li>
       <li><a href="https://github.com/MarceloSenai/valuation" target="_blank" rel="noopener">Código do Valuation no GitHub</a></li>

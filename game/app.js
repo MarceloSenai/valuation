@@ -2075,7 +2075,14 @@ $("#btnSair").onclick = () => { encerrarRosto(); descartarPendente(); $("#accoun
 
 /* ---------------- código aberto: de onde veio este jogo ---------------- */
 const _origem = $("#origemDialog");
-$("#btnOrigem").onclick = () => { medir("codigo_aberto"); _origem.showModal(); };
+$("#btnOrigem").onclick = () => {
+  medir("codigo_aberto");
+  _origem.classList.remove("on");
+  _origem.showModal();
+  _origem.scrollTop = 0;
+  // A classe "on" dispara as animações (styles.css, .origem.on); tirar e pôr de novo as repete.
+  requestAnimationFrame(() => requestAnimationFrame(() => _origem.classList.add("on")));
+};
 
 /* ---------------- Quick, compartilhar e rolagem entre rodadas ---------------- */
 // Todo link para o site da Quick carrega data-quick com o lugar do clique (topo, fim, rodapé).
