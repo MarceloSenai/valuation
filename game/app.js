@@ -43,7 +43,8 @@ try {
 const NO_AR = location.protocol === "https:" && !/^(localhost|127\.|\[::1\]$)/.test(location.hostname);
 if (NO_AR) {
   const s = document.createElement("script");
-  s.defer = true; s.src = "/_vercel/insights/script.js";
+  s.defer = true; s.src = "_vercel/insights/script.js"; // relativo ao <base>: em /game-valuation/ a medição vai para o projeto do jogo
+  s.dataset.endpoint = new URL("_vercel/insights", document.baseURI).pathname;
   document.head.append(s);
 }
 function medir(nome, dados) {
@@ -152,7 +153,7 @@ function registrarPartida(c, resumo, decisoes) {
 const nuvem = {
   ligada: false, rosto: false, pronta: null,
   iniciar() {
-    this.pronta ??= fetch("/api/jogo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ acao: "estado" }) })
+    this.pronta ??= fetch("api/jogo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ acao: "estado" }) })
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => { this.ligada = Boolean(j?.banco); this.rosto = this.ligada && Boolean(j?.rosto); })
       .catch(() => {});
@@ -162,7 +163,7 @@ const nuvem = {
     await this.iniciar();
     if (!this.ligada) return null;
     try {
-      const r = await fetch("/api/jogo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ acao, ...dados }) });
+      const r = await fetch("api/jogo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ acao, ...dados }) });
       return await r.json();
     } catch { return null; }
   },
@@ -2058,7 +2059,7 @@ document.addEventListener("click", (ev) => {
   const a = ev.target?.closest?.("[data-quick]");
   if (a) medir("clique_quick", { local: a.dataset.quick });
 });
-const URL_JOGO = "https://valuation-game-tau.vercel.app/";
+const URL_JOGO = "https://quicksolutions-ai.com/game-valuation";
 $("#btnCompartilhar").onclick = async () => {
   const d = G.desfecho;
   const resultado = d && d.status === "fechado"
